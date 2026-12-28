@@ -12,7 +12,7 @@ there is no build step, no database, and no network access except the
 optional summariser, which calls your own installed `claude` CLI.
 
 ```bash
-git clone <this repo> worklog && cd worklog
+git clone https://github.com/rockhunters08/worklog.git && cd worklog
 cp worklog.example.toml worklog.toml   # optional; see Configuration
 ./worklog.sh                           # http://127.0.0.1:8787, opens a browser
 ```

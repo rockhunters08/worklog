@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worklog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1b1814;--sunk:#12100d;--line:#2a251f;--line3:#3a342c;--line4:#4d4337;--text:#ede7db;--dim:#c4bbab;--dimmer:#9b9283;
+  --amber:#e8a33d;--amber2:#f0b458;--green:#79c7a3;--red:#ef8a72;--blue:#8fb4f0;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--serif:"Instrument Serif",Georgia,serif;--sans:"Inter",system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.45 var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden}
+body{display:flex;flex-direction:column;border:1px solid #34302a;border-radius:14px}
+button,input{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}
+a{color:var(--amber2)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:2px;font-family:var(--serif);font-size:24px;line-height:1}.brand em{font-style:italic;color:var(--amber)}
+.pill{padding:3px 8px;border-radius:4px;background:#2e2414;color:var(--amber2);font-family:var(--mono);font-size:11px;letter-spacing:.06em}
+.pill.ok{background:#17271f;color:var(--green)}
+main{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:12px}
+main::-webkit-scrollbar{width:6px}main::-webkit-scrollbar-thumb{background:#342e26;border-radius:3px}
+h2{margin:0;padding:0 6px;font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--dimmer)}
+section{display:flex;flex-direction:column;gap:8px}
+.card{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #4a3a1f;border-radius:10px;background:#211c14}
+.card.pr{border-color:#2c3a30;background:#18201a}
+.t{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+h3{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--serif);font-weight:400;font-size:18px;line-height:1.2}
+.age{flex:none;font-family:var(--mono);font-size:10.5px;color:var(--amber2)}
+code{display:block;padding:6px 9px;border-radius:6px;background:#110f0c;font-family:var(--mono);font-size:11.5px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:9em;overflow:auto}
+p{margin:0;color:var(--dim)}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.btn{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 10px;border:1px solid var(--line4);border-radius:8px;background:transparent;color:var(--text);font-weight:500;text-decoration:none}
+.btn.primary{border:0;background:var(--amber);color:#1a1206;font-weight:600}.btn.deny{color:var(--red)}
+.btn.opt{border-color:var(--line3);background:var(--bg)}
+input.reply{flex:1;min-width:0;min-height:40px;padding:0 12px;border:1px solid var(--line3);border-radius:8px;background:var(--sunk)}
+.send{width:40px;flex:none;border:0;border-radius:8px;background:var(--text);color:#15130f}
+.ref{font-family:var(--mono);font-size:10.5px;color:var(--dimmer)}.ok{font-family:var(--mono);font-size:11px;color:var(--green)}
+.work{display:flex;align-items:center;gap:10px;padding:6px}.work .dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--green);animation:p 1.6s ease-in-out infinite}
+.work.wait .dot{background:#c3a6f0;animation:none}.work.wait.stale .dot{background:var(--amber2)}.work.wait.stale .what{color:var(--amber2)}
+.work span.n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.work .what{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:10.5px;color:var(--dimmer)}
+@keyframes p{0%,100%{opacity:1}50%{opacity:.3}}
+.usage{display:flex;flex-direction:column;gap:5px;padding:10px 18px;border-top:1px solid var(--line);font-family:var(--mono);font-size:11px}
+.usage .l{display:flex;justify-content:space-between;gap:8px;color:var(--dimmer)}.track{height:5px;border-radius:3px;background:var(--line);overflow:hidden}.track span{display:block;height:100%}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 18px;min-height:48px;border-top:1px solid var(--line)}
+.foot a{display:inline-flex;align-items:center;min-height:40px;color:var(--text);font-weight:500;text-decoration:none}
+.empty{padding:8px 6px;color:var(--dimmer)}
+.toast{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);padding:8px 14px;border:1px solid var(--line4);border-radius:8px;background:var(--bg);font-size:12px;z-index:9}
+.toast.err{color:var(--red)}
+.low{padding:8px 10px;border:1px solid #4a3a1f;border-radius:8px;background:#211c14;color:var(--amber2);font-size:12px}
+</style>
+</head>
+<body>
+<div class="hd"><div class="brand"><span>Work</span><em>log</em></div><span class="pill" id="pill"></span></div>
+<main id="main"><p class="empty">Reading…</p></main>
+<div class="usage" id="usage"></div>
+<div class="foot"><a href="/desk#digest" id="open">Open Worklog</a><span class="ref" id="when"></span></div>
+<div id="toast" class="toast" hidden></div>
+<script>
+"use strict";
+const TOKEN = (document.querySelector('meta[name="wl-token"]') || {}).content || "";
+const h = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+let D = null, busy = {}, drafts = {};
+function ago(t) { if (!t) return ""; const s = Math.max(0, Date.now() / 1000 - t); return s < 60 ? "now" : s < 3600 ? Math.floor(s / 60) + "m" : s < 86400 ? Math.floor(s / 3600) + "h" : Math.floor(s / 86400) + "d"; }
+function gb(n) { return n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : Math.round((n || 0) / 1e6) + " MB"; }
+function toast(msg, err) { const t = document.getElementById("toast"); t.textContent = msg; t.className = "toast" + (err ? " err" : ""); t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, err ? 5000 : 2200); }
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json", "X-WL-Token": TOKEN}, body: JSON.stringify(body)});
+  let j = {}; try { j = await r.json(); } catch (e) { /* empty */ }
+  if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+  return j;
+}
+function needCard(n) {
+  const p = n.pending, inline = p && p.run;
+  let body = "", acts = "";
+  const qs = p && p.questions || [];
+  if (inline && p.tool === "AskUserQuestion" && qs.length === 1 && !qs[0].multiSelect) {       // one question, one answer: in place
+    const q = qs[0];
+    body = `<p>${h(q.question || n.summary)}</p>`;
+    acts = `<div class="row">` + (q.options || []).map((o) => `<button type="button" class="btn opt" data-act="option" data-run="${h(p.run)}" data-req="${h(p.req)}" data-q="${h(q.question || "")}" data-v="${h(o.label)}">${h(o.label)}</button>`).join("") + `</div>`;
+  } else if (inline && p.tool === "AskUserQuestion") {                                           // several questions or multi-select: the desk's panel
+    body = `<p>${h(qs[0] && qs[0].question || n.summary)}</p>`;
+    acts = `<div class="row"><a class="btn primary" href="/desk#s/${h(n.sid)}">Answer in Worklog</a><span class="ref" style="align-self:center">${qs.length} questions</span></div>`;
+  } else if (inline) {
+    const cmd = p.command || p.text || p.tool;
+    body = `<code>${h(cmd)}</code>${p.why ? `<p>${h(p.why)}</p>` : ""}`;
+    acts = `<div class="row"><button type="button" class="btn primary" data-act="once" data-run="${h(p.run)}" data-req="${h(p.req)}">Approve</button><button type="button" class="btn deny" data-act="deny" data-run="${h(p.run)}" data-req="${h(p.req)}">Deny</button><a class="btn" href="/desk#s/${h(n.sid)}">Open</a></div>`;
+  } else if (n.open_in) {
+    body = `<p>${h(n.summary)}</p>`;
+    acts = `<div class="row"><a class="btn" href="/desk#s/${h(n.sid)}">Open</a><span class="ref" style="align-self:center">answer it in ${h(n.open_in)}</span></div>`;
+  } else {
+    body = `<p>${h(n.summary)}</p>`;
+    acts = `<form class="row" data-sid="${h(n.sid)}"><input class="reply" name="text" placeholder="Reply…" aria-label="Reply to ${h(n.name)}" autocomplete="off" value="${h(drafts[n.sid] || "")}"><button class="send" type="submit" aria-label="Send reply">↑</button></form>`;
+  }
+  return `<article class="card"><div class="t"><h3 title="${h(n.name)}">${h(n.name)}</h3><span class="age">${h(ago(n.since))}</span></div>${body}${acts}</article>`;
+}
+function render() {
+  const d = D, m = document.getElementById("main");
+  if (!d) return;
+  const active = document.activeElement, typing = active && active.tagName === "INPUT" && m.contains(active);
+  if (typing) return;                                   // a poll must not take the reply box from under you
+  const keyOf = (el) => JSON.stringify([el.dataset.act, el.dataset.run, el.dataset.req, el.dataset.key, el.dataset.v, el.getAttribute("href"), (el.closest("form[data-sid]") || {dataset: {}}).dataset.sid]);
+  const focusKey = active && m.contains(active) && active.dataset ? keyOf(active) : "";
+  const pill = document.getElementById("pill");
+  pill.textContent = d.needs_total ? d.needs_total + " need you" : "nothing needs you";
+  pill.className = "pill" + (d.needs_total ? "" : " ok");
+  let html = "";
+  if (d.disk && d.disk.low) html += `<div class="low">Disk is at ${(100 * d.disk.free / d.disk.total).toFixed(1)}% free. <a href="/desk#disk">Open Disk</a></div>`;
+  html += `<section><h2>Needs you</h2>` + (d.needs.length ? d.needs.map(needCard).join("") : `<p class="empty">Nothing is waiting on you.</p>`) + (d.needs_total > d.needs.length ? `<p class="empty">+${d.needs_total - d.needs.length} more in <a href="/desk#sessions">Sessions</a></p>` : "") + `</section>`;
+  if (d.ready.length) html += `<section><h2>Ready to merge</h2>` + d.ready.map((r) => `<article class="card pr"><span class="ref">${h(r.repo)} #${r.n}</span><h3 title="${h(r.title)}">${h(r.title)}</h3><span class="ok">${h(r.line)}</span>
+    ${busy["merge:" + r.key] && busy["merge:" + r.key].sha ? (busy["merge:" + r.key].sha === r.head_sha
+        ? `<div class="row"><button type="button" class="btn primary" data-act="merge-go" data-key="${h(r.key)}" data-sha="${h(busy["merge:" + r.key].sha)}">Squash and merge ${h(r.head_sha.slice(0, 7))}</button><button type="button" class="btn" data-act="merge-cancel" data-key="${h(r.key)}">Cancel</button></div>`
+        : `<div class="row"><span class="ref" style="align-self:center;color:var(--amber2)">The branch moved since (${h(busy["merge:" + r.key].sha.slice(0, 7))} → ${h(r.head_sha.slice(0, 7))}); read it again.</span><button type="button" class="btn" data-act="merge-cancel" data-key="${h(r.key)}">OK</button></div>`)
+      : busy["merge:" + r.key] === "done" ? `<span class="ok">Merged.</span>`
+      : `<div class="row"><button type="button" class="btn primary" style="flex:2" data-act="merge" data-key="${h(r.key)}"${busy["merge:" + r.key] ? " disabled" : ""}>Squash and merge</button><a class="btn" href="/desk#prs/${h(r.key.replace("#", "/"))}">Review</a></div>`}</article>`).join("") + `</section>`;
+  if (d.working.length) html += `<section><h2>Working</h2>` + d.working.map((w) => `<a class="work" href="/desk#s/${h(w.sid)}" style="color:inherit;text-decoration:none"><span class="dot" aria-hidden="true"></span><span class="n">${h(w.name)}</span><span class="what">${h(w.summary)}</span></a>`).join("") + `</section>`;
+  if ((d.waiting || []).length) html += `<section><h2>Waiting on a watcher</h2>` + d.waiting.map((w) => { const first = (w.watchers || [])[0] || {};
+    const what = w.stale ? "stale" : first.label + (first.wake ? " · wakes " + new Date(first.wake * 1000).toLocaleTimeString(undefined, {hour: "numeric", minute: "2-digit"}) : "");
+    return `<a class="work wait${w.stale ? " stale" : ""}" href="/desk#s/${h(w.sid)}" style="color:inherit;text-decoration:none" title="${h(w.summary)}"><span class="dot" aria-hidden="true"></span><span class="n">${h(w.name)}</span><span class="what">${h(what)}</span></a>`; }).join("")
+    + (d.waiting_total > d.waiting.length ? `<p class="empty">+${d.waiting_total - d.waiting.length} more in <a href="/desk#sessions">Sessions</a></p>` : "") + `</section>`;
+  m.innerHTML = html;
+  if (focusKey) {                                       // keyboard navigation survives a poll when the control is still there
+    const again = [...m.querySelectorAll("button, a")].find((el) => keyOf(el) === focusKey);   // a Send button is its form's session
+    if (again) again.focus();
+  }
+  const u = document.getElementById("usage");
+  u.innerHTML = (d.usage.bars || []).map((b) => { const pct = Math.max(0, Math.min(100, b.percent || 0)), col = pct >= 80 ? "var(--red)" : pct >= 60 ? "var(--amber2)" : "var(--green)";
+    const reset = b.resets_at ? new Date(b.resets_at) : null, rs = reset ? ((reset - Date.now()) < 86400000 ? reset.toLocaleTimeString(undefined, {hour: "numeric", minute: "2-digit"}) : reset.toLocaleDateString(undefined, {weekday: "short"})) : "";
+    return `<div class="l"><span>${h(b.label)}</span><span style="color:${col}">${pct}%${rs ? " · resets " + h(rs) : ""}</span></div><div class="track"><span style="width:${pct}%;background:${col}"></span></div>`; }).join("")
+    + (d.usage.stale ? `<div class="l" style="color:var(--amber2)">read ${h(ago(d.usage.read_at))} ago; the last refresh failed${d.usage.error ? ": " + h(String(d.usage.error).slice(0, 60)) : ""}</div>`
+       : !d.usage.bars.length ? `<div class="l">${h(d.usage.loading ? "reading plan usage…" : d.usage.error ? "usage unavailable: " + d.usage.error : "no plan limits for this login")}</div>` : "")
+    + `<a href="${h(d.usage.link || "https://claude.ai/settings/usage")}" style="font-family:var(--mono);font-size:11px;text-decoration:none;margin-top:4px">Manage usage on claude.ai ↗</a>`;
+  document.getElementById("open").textContent = "Open Worklog" + (d.digest_new ? " · " + d.digest_new + " new" : "");
+  document.getElementById("when").textContent = d.disk && d.disk.free ? gb(d.disk.free) + " free" : "";
+}
+async function load() { try { D = await api("/api/desk/popover"); render(); } catch (e) { document.getElementById("main").innerHTML = `<p class="empty">${h(e.message)}</p>`; } }
+document.addEventListener("click", async (ev) => {
+  const el = ev.target.closest("[data-act]"); if (!el) return;
+  ev.preventDefault();
+  const act = el.dataset.act;
+  try {
+    // each button carries the run and request it was rendered for: a request that changed since is refused by the server, never swapped
+    if (act === "once" || act === "deny") { el.disabled = true; await api("/api/desk/answer", {run: el.dataset.run, req: el.dataset.req, decision: act, message: ""}); toast(act === "deny" ? "Denied" : "Approved"); return load(); }
+    if (act === "option") { el.disabled = true; const answers = {}; answers[el.dataset.q] = el.dataset.v; await api("/api/desk/answer", {run: el.dataset.run, req: el.dataset.req, decision: "answer", answers}); toast("Answered"); return load(); }
+    if (act === "merge") { const r = (D.ready || []).find((x) => x.key === el.dataset.key); busy["merge:" + el.dataset.key] = {sha: r ? r.head_sha : ""}; return render(); }
+    if (act === "merge-cancel") { delete busy["merge:" + el.dataset.key]; return render(); }
+    if (act === "merge-go") { busy["merge:" + el.dataset.key] = "running"; render(); await api("/api/desk/pr_merge", {key: el.dataset.key, method: "squash", head_sha: el.dataset.sha, delete_branch: true, auto: false}); busy["merge:" + el.dataset.key] = "done"; toast("Merged"); render(); return load(); }
+  } catch (e) { toast(e.message, true); delete busy["merge:" + (el.dataset.key || "")]; render(); }
+});
+document.addEventListener("input", (ev) => { const f = ev.target.closest("form[data-sid]"); if (f) drafts[f.dataset.sid] = ev.target.value; });
+document.addEventListener("submit", async (ev) => {
+  const f = ev.target.closest("form[data-sid]"); if (!f) return;
+  ev.preventDefault();
+  const text = f.text.value.trim(); if (!text) return;
+  f.querySelector("button").disabled = true;
+  try { await api("/api/desk/reply", {sid: f.dataset.sid, text, fork: false}); toast("Sent"); delete drafts[f.dataset.sid]; f.text.value = ""; f.text.blur(); await load(); }
+  catch (e) { toast(e.message, true); f.querySelector("button").disabled = false; }
+});
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") location.href = "/desk#close-popover"; });
+load(); setInterval(() => { if (!document.hidden) load(); }, 5000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>

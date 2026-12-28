@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""wl - command-line access to the worklog. The web app (./serve.py) is the
+"""wl - command-line access to the worklog. The web app (./worklog.sh) is the
 main interface; this exists so Claude sessions and scripts can log without a
 browser. Both write the same worklog.jsonl."""
 import argparse
@@ -8,12 +8,11 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-import catalog
-import term
-from config import CFG
-from store import (LOG, MD, OPEN, PRIOS, STATUSES, append, csv, cur_session,
-                   due_state, handoff, load, next_id, now, resume_cmd, session_meta,
-                   short, sort_key, thread_sessions)
+from desk import catalog, term  # noqa: E402
+from desk.config import CFG  # noqa: E402
+from desk.store import (LOG, MD, OPEN, PRIOS, STATUSES, append, csv, cur_session,  # noqa: E402
+                        due_state, handoff, load, next_id, now, resume_cmd, session_meta,
+                        short, sort_key, thread_sessions)
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 
@@ -386,7 +385,7 @@ def cmd_launch(a):
 
 
 def cmd_account(a):
-    import accounts
+    from desk import accounts
     if a.what == "ls":
         for x in accounts.listing():
             print("%-32s %-9s %s%s" % (x["email"] or "(unknown)", "ok" if x["logged_in"] else "LOGGED OUT",
@@ -416,13 +415,13 @@ def cmd_rm(a):
 
 
 def main():
-    p = argparse.ArgumentParser(prog="wl", description="worklog CLI (web app: ./serve.py)")
+    p = argparse.ArgumentParser(prog="wl", description="worklog CLI (web app: ./worklog.sh)")
     sub = p.add_subparsers(dest="cmd")
 
     a = sub.add_parser("add", help="add a work item")
     a.add_argument("title")
     a.add_argument("-p", "--prio", default="P2", choices=PRIOS)
-    a.add_argument("-s", "--session", help="account/session, e.g. work/carplay-fix")
+    a.add_argument("-s", "--session", help="account/session, e.g. work/login-fix")
     a.add_argument("-w", "--who", help="comma-separated people")
     a.add_argument("-t", "--tag", help="comma-separated tags")
     a.add_argument("-r", "--repo", help="repo or area")

@@ -1,0 +1,2058 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worklog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#15130f; --nav:#110f0c; --aside:#19160f; --panel:#1b1814; --sunk:#12100d; --hover:#221e19; --sel:#24201a;
+  --line:#2a251f; --line2:#342e26; --line3:#3a342c; --line4:#4d4337;
+  --text:#ede7db; --dim:#c4bbab; --dimmer:#9b9283; --faint:#a39a8b;
+  --amber:#e8a33d; --amber2:#f0b458; --green:#79c7a3; --blue:#8fb4f0; --red:#ef8a72; --gray:#b3aa9b;
+  --needs-bg:#2e2414; --work-bg:#17271f; --review-bg:#1a2233; --done-bg:#24201b; --others-bg:#211f1c;
+  --violet:#c3a6f0; --wait-bg:#221c31;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --serif:"Instrument Serif",Georgia,serif;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.5}
+a{color:var(--amber2)} a:hover{color:#ffd08a}
+:focus-visible{outline:2px solid var(--amber2);outline-offset:2px}
+@keyframes sdpulse{0%,100%{opacity:1}50%{opacity:.3}}
+.mono{font-family:var(--mono)}
+.cap{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--dimmer);margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+.app{display:grid;grid-template-columns:260px minmax(420px,1fr) minmax(460px,1.1fr);height:100vh}
+.col{overflow-y:auto;min-width:0}
+.col::-webkit-scrollbar{width:8px}.col::-webkit-scrollbar-thumb{background:var(--line2);border-radius:4px}
+
+/* ---------- sidebar ---------- */
+nav.side{background:var(--nav);border-right:1px solid var(--line);padding:28px 16px 22px;display:flex;flex-direction:column;gap:22px}
+.brand{display:flex;align-items:baseline;gap:3px;padding:0 12px;font-family:var(--serif);font-size:34px;line-height:1;letter-spacing:-.01em}
+.brand em{color:var(--amber)}
+.navlinks{display:flex;flex-direction:column;gap:2px}
+.navlink{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:0 12px;border-radius:8px;color:var(--dim);text-decoration:none;font-weight:500}
+.navlink[aria-current=page]{background:var(--hover);color:var(--text)}
+.navlink .n{font-family:var(--mono);font-size:12px;color:var(--dimmer)}
+.navlink.soon{opacity:.45}
+.navlink.ext:hover{color:var(--text)}
+.sbtn{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:var(--dim);text-align:left}
+.sbtn:hover{background:#1a1713}
+.sbtn[aria-pressed=true]{background:var(--hover);color:var(--text)}
+.sbtn .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sbtn .ct{font-family:var(--mono);font-size:12px;color:var(--dimmer)}
+.sbtn .nd{font-family:var(--mono);font-size:11px;color:var(--amber2)}
+.needsbtn{color:var(--text);min-height:40px}
+.needsbtn[aria-pressed=true]{background:var(--needs-bg)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--amber);flex:none}
+.sect{display:flex;flex-direction:column;gap:6px}
+.sect>h2{padding:0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 8px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 10px;border:1px solid var(--line2);border-radius:6px;background:transparent;color:var(--dim);font-family:var(--mono);font-size:12px}
+.chip[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.chip .c{opacity:.7}
+.ldot{width:7px;height:7px;border-radius:2px;flex:none}
+.grouprow{position:relative}
+.grouprow .tools{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:none;gap:2px}
+.grouprow:hover .tools,.grouprow:focus-within .tools{display:flex}
+.grouprow:hover .ct,.grouprow:focus-within .ct{visibility:hidden}
+.iconbtn{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dimmer)}
+.iconbtn:hover{background:var(--line2);color:var(--text)}
+.inline-input{display:flex;gap:6px;padding:0 8px}
+.inline-input input{flex:1;min-width:0;min-height:32px;padding:0 10px;border:1px solid var(--line3);border-radius:6px;background:var(--sunk)}
+.months .sbtn{font-family:var(--mono);font-size:12.5px;min-height:32px}
+.months .sbtn[aria-pressed=true]{background:var(--amber);color:#1a1206}
+.months .sbtn[aria-pressed=true] .ct{color:#1a1206}
+.usage{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+.ucard{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #2f2a23;border-radius:10px;background:var(--panel)}
+.ubar{display:flex;flex-direction:column;gap:4px}
+.ubar .top{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:11.5px}
+.ubar .top span:first-child{color:var(--dim)}
+.track{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.track span{display:block;height:100%}
+.forecast{margin:0;font-size:12px;color:var(--faint)}
+.ulink{display:inline-flex;align-items:center;gap:6px;min-height:28px;font-family:var(--mono);font-size:11.5px;text-decoration:none}
+.watch{display:flex;align-items:center;gap:8px;padding:0 12px;font-family:var(--mono);font-size:11px;color:var(--dimmer)}
+.watch .p{width:6px;height:6px;border-radius:50%;background:var(--green);animation:sdpulse 1.8s ease-in-out infinite}
+.watch.err .p{background:var(--red);animation:none}
+.stale{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #4a3a1f;border-radius:10px;background:#211c14;font-size:13px;color:var(--dim)}
+.stale b{color:var(--amber2);font-weight:600}
+
+/* ---------- list ---------- */
+main.list{padding:28px 22px 40px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:18px}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:0 6px}
+.head h1{margin:0;font-family:var(--serif);font-weight:400;font-size:44px;line-height:1;letter-spacing:-.01em}
+.head p{margin:6px 0 0;font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--amber2)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:1px solid var(--line3);border-radius:8px;background:var(--panel);color:var(--text);font-weight:500}
+.btn:hover:not(:disabled){border-color:var(--line4)}
+.btn.primary{border:0;background:var(--amber);color:#1a1206;font-weight:600}
+.btn.light{border:0;background:var(--text);color:var(--bg);font-weight:600}
+.btn.ghost{background:transparent;border-color:var(--line4)}
+.btn.danger{background:transparent;border-color:var(--line4);color:var(--red)}
+.btn.sm{min-height:32px;padding:0 10px;font-size:13px}
+.search{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border:1px solid var(--line2);border-radius:8px;background:var(--panel);color:var(--dimmer)}
+.search:focus-within{border-color:var(--amber)}
+.search input{flex:1;min-width:0;border:0;outline:none;background:transparent;color:var(--text)}
+kbd{font-family:var(--mono);font-size:11px;color:var(--dimmer);border:1px solid var(--line3);border-radius:4px;padding:1px 6px}
+.filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 6px}
+.filters .showing{font-family:var(--mono);font-size:11.5px;color:var(--dimmer)}
+.fchip{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 10px;border:1px solid var(--line4);border-radius:999px;background:var(--hover);color:var(--text);font-family:var(--mono);font-size:12px}
+.linkbtn{min-height:30px;padding:0 8px;border:0;background:transparent;color:var(--amber2);font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden;margin-left:auto}
+.seg button{border:0;background:transparent;color:var(--dimmer);font-family:var(--mono);font-size:11px;padding:4px 9px}
+.seg button[aria-pressed=true]{background:var(--hover);color:var(--text)}
+.empty{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:28px 20px;border:1px dashed var(--line3);border-radius:12px;color:var(--dim)}
+.group{display:flex;flex-direction:column;gap:6px}
+.ghead{display:flex;align-items:baseline;gap:10px;padding:0 8px}
+.ghead h2{margin:0;font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--text)}
+.ghead .ct{font-family:var(--mono);font-size:11px;color:var(--dimmer)}
+.ghead .nd{font-family:var(--mono);font-size:11px;color:var(--amber2)}
+.rows{display:flex;flex-direction:column;gap:2px}
+.row{display:flex;flex-direction:column;gap:5px;width:100%;padding:11px 14px;border:0;border-radius:10px;background:transparent;text-align:left;color:var(--text)}
+.row:hover{background:#1c1915}
+.row[aria-pressed=true]{background:var(--sel);box-shadow:inset 0 0 0 1px var(--line4)}
+.r1,.r2,.r3,.r4{display:flex;gap:8px;width:100%;min-width:0}
+.r1{align-items:baseline;justify-content:space-between;gap:12px}
+.r1 .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--serif);font-size:21px;line-height:1.15}
+.r1 .age{flex:none;font-family:var(--mono);font-size:11px;color:var(--dimmer)}
+.r1 .age.needs{color:var(--amber2)}
+.r2{align-items:center}
+.state{flex:none;padding:2px 7px;border-radius:4px;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase}
+.k-permission,.k-question,.k-input{color:var(--amber2);background:var(--needs-bg)}
+.k-working{color:var(--green);background:var(--work-bg)}
+.k-review{color:var(--blue);background:var(--review-bg)}
+.k-others{color:var(--dimmer);background:var(--others-bg)}
+.k-done{color:var(--gray);background:var(--done-bg)}
+.k-waiting{color:var(--violet);background:var(--wait-bg)}
+.wtag{display:inline-flex;align-items:center;gap:5px;padding:1px 7px;border:1px solid #3d3352;border-radius:4px;color:var(--violet)}
+.wtag.stale{color:var(--amber2);border-color:#5a4520;border-style:dashed}
+.waitbtn .dot{background:var(--violet)}
+.waitbtn[aria-pressed=true]{background:var(--wait-bg)}
+.card.wait{border:1px solid #3d3352;background:#1b1724}
+.wlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.wlist li{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid var(--line2);border-radius:8px;background:var(--sunk)}
+.wlist .wh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px}
+.wlist .wk{padding:1px 7px;border-radius:4px;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--violet);background:var(--wait-bg)}
+.wlist .wk.stale{color:var(--amber2);background:var(--needs-bg)}
+.wlist .wm{font-family:var(--mono);font-size:11.5px;color:var(--dimmer);margin-left:auto}
+.wlist .wc{font-family:var(--mono);font-size:12px;color:var(--dim);white-space:pre-wrap;word-break:break-all}
+.wlist .ws{font-size:12.5px;color:var(--amber2)}
+.k-ready{color:var(--green);background:var(--work-bg)}
+.k-fail{color:var(--red);background:#2e1a15}
+.r2 .sum{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;color:var(--dim)}
+.r3{align-items:baseline;font-size:12.5px;color:var(--dim)}
+.r3 .lab{flex:none;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dimmer)}
+.r3 .tx{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+mark{padding:0 2px;border-radius:3px;background:#5a4520;color:#ffe2b0}
+.r4{align-items:center;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--dimmer)}
+.lchip{display:inline-flex;align-items:center;gap:5px;padding:1px 7px;border:1px solid var(--line3);border-radius:999px;color:var(--dim)}
+.pchip{padding:1px 7px;border:1px dashed var(--line4);border-radius:4px;color:var(--dim)}
+.hchip{padding:1px 7px;border-radius:4px}
+.h-long{color:var(--amber2);border:1px solid #5a4520}
+.h-restart{color:var(--red);background:#2b1914;border:1px solid #5a2e22}
+.h-fresh{color:var(--dimmer);border:1px solid var(--line2)}
+
+/* ---------- panel ---------- */
+aside.panel{background:var(--aside);padding:28px 32px 32px;display:flex;flex-direction:column;gap:22px}
+.phead{display:flex;flex-direction:column;gap:12px}
+.pmeta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pmeta .state{font-size:11px;padding:3px 8px}
+.pmeta .t{font-family:var(--mono);font-size:12px;color:var(--dimmer)}
+.phead h2{margin:0;font-family:var(--serif);font-weight:400;font-size:38px;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}
+.where{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:6px;min-height:32px;max-width:100%;padding:0 10px;border:1px solid var(--line2);border-radius:6px;background:transparent;color:var(--dim);font-family:var(--mono);font-size:12px}
+.tag span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.org{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border:1px solid #2f2a23;border-radius:10px;background:var(--panel)}
+.orow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.orow>.cap{width:60px;font-size:10.5px}
+.sel{min-height:32px;padding:0 8px;border:1px solid var(--line3);border-radius:6px;background:var(--panel)}
+.lbl{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 4px 0 10px;border:1px solid var(--line3);border-radius:999px;font-family:var(--mono);font-size:12px}
+.lbl .x{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--dimmer)}
+.lbl .x:hover{background:var(--line2);color:var(--text)}
+.addl{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 10px;border:1px dashed var(--line4);border-radius:999px;background:transparent;color:var(--dim);font-family:var(--mono);font-size:12px}
+.addrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-left:66px}
+.addrow input{min-height:30px;padding:0 10px;border:1px solid var(--line3);border-radius:999px;background:var(--sunk);font-family:var(--mono);font-size:12px;width:140px}
+.person{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border:1px dashed var(--line4);border-radius:6px;background:transparent;font-family:var(--mono);font-size:12px}
+.person[aria-pressed=true]{background:var(--text);color:var(--bg)}
+.card{display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:12px}
+.card.needs{border:1px solid #4a3a1f;background:#211c14}
+.card.work{border:1px solid #24382d;background:#16201a}
+.card.review{border:1px solid #2c3a52;background:#171c26}
+.card.done{border:1px solid var(--line2);background:#1d1a15}
+.card.health{border:1px solid #5a4520;background:#1f1a12;gap:10px}
+.card.health.restart{border-color:#5a2e22;background:#22150f}
+.ctitle{display:flex;align-items:center;gap:10px;color:var(--amber2)}
+.ctitle h3{margin:0;font-size:15px;font-weight:600;color:var(--text)}
+.ctitle .tl{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--dimmer)}
+.card p{margin:0}
+.card .big{font-size:16px;line-height:1.5}
+pre.cmd{margin:0;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--nav);font-family:var(--mono);font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word;max-height:240px;overflow:auto}
+.why{color:var(--dim)}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{display:flex;flex-direction:column;gap:2px;width:100%;min-height:44px;padding:11px 14px;border:1px solid var(--line3);border-radius:8px;background:var(--panel);text-align:left}
+.opt:hover:not(:disabled){border-color:var(--line4)}
+.opt[aria-pressed=true]{border-color:var(--amber);background:var(--needs-bg)}
+.opt b{font-weight:600}.opt span{font-size:13px;color:var(--faint)}
+.note{font-size:13px;color:var(--dimmer)}
+.note.warn{color:var(--amber2)}
+.note.err{color:var(--red)}
+.pulse{width:9px;height:9px;border-radius:50%;background:var(--green);animation:sdpulse 1.6s ease-in-out infinite;flex:none}
+.tail{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.tail li{display:flex;align-items:baseline;gap:12px;min-width:0;font-family:var(--mono);font-size:12.5px;color:var(--dim)}
+.tail .tn{flex:none;width:64px;color:var(--dimmer);overflow:hidden;text-overflow:ellipsis}
+.tail .tt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.convo{display:flex;flex-direction:column;gap:10px;max-height:360px;overflow-y:auto;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--sunk)}
+.convo .you{align-self:flex-end;max-width:85%;padding:8px 12px;border-radius:10px;background:var(--hover);white-space:pre-wrap}
+.convo .cl{white-space:pre-wrap;color:var(--text)}
+.convo .tool{font-family:var(--mono);font-size:12px;color:var(--dimmer);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.convo .tool b{color:var(--dim);font-weight:600}
+.convo .tool .in{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.convo .think{font-size:12.5px;color:var(--dimmer)}
+.convo .think .tk{font-family:var(--mono);font-size:11.5px;font-style:italic}
+.convo .think.live .tk::after{content:"";display:inline-block;width:6px;height:6px;margin-left:8px;border-radius:50%;background:var(--green);animation:sdpulse 1.6s ease-in-out infinite;vertical-align:middle}
+.convo .think p{margin:4px 0 0;color:var(--dim);white-space:pre-wrap}
+.convo details.out{font-family:var(--mono);font-size:12px;color:var(--dimmer)}
+.convo details.out summary{cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.convo details.out summary .lb{color:var(--faint);margin-right:6px}
+.convo details.out.err summary{color:var(--red)}
+.convo details.out pre{margin:6px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--nav);white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;font-size:11.5px;line-height:1.45}
+.convo .sys{font-family:var(--mono);font-size:11.5px;color:var(--amber2)}
+.reply{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.reply textarea{width:100%;resize:vertical;min-height:84px;padding:12px 14px;border:1px solid var(--line3);border-radius:10px;background:var(--sunk);font-size:14px;line-height:1.5}
+.reply textarea:focus{border-color:var(--amber);outline:none}
+.rfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.runset{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;padding:12px 14px;border:1px solid var(--line2);border-radius:10px;background:var(--panel)}
+.rs{display:flex;flex-direction:column;gap:5px;min-width:0}
+.rs .cap{font-size:10.5px}
+.rs .sel{width:100%;font-size:13px}
+.rs .rsn{font-size:12px;line-height:1.4;color:var(--dimmer);overflow-wrap:anywhere}
+.rs .rsn.live{color:var(--green)}
+.rs .rsn.warn{color:var(--amber2)}
+.rfoot>.btn{margin-left:auto}
+.blocked{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border:1px dashed var(--line4);border-radius:10px;color:var(--dim)}
+.links{display:flex;gap:8px;flex-wrap:wrap}
+dialog{border:1px solid var(--line3);border-radius:12px;background:var(--panel);color:var(--text);padding:22px;max-width:560px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h3{margin:0 0 10px;font-family:var(--serif);font-weight:400;font-size:28px}
+dialog label{display:flex;flex-direction:column;gap:6px;margin:12px 0;font-size:13px;color:var(--dim)}
+dialog input,dialog select,dialog textarea{min-height:38px;padding:8px 10px;border:1px solid var(--line3);border-radius:8px;background:var(--sunk)}
+dialog ol{margin:8px 0 0;padding-left:20px;color:var(--dim)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);padding:10px 16px;border:1px solid var(--line4);border-radius:8px;background:var(--panel);font-size:13px;z-index:20;max-width:90vw}
+.toast.err{border-color:#5a2e22;color:var(--red)}
+.placeholder{color:var(--dimmer);padding:40px 0}
+
+@media (max-width:1180px){
+  .app{grid-template-columns:230px minmax(0,1fr)}
+  aside.panel{position:fixed;inset:0 0 0 auto;width:min(560px,100%);z-index:10;box-shadow:-20px 0 40px rgba(0,0,0,.5);display:none}
+  body.panel-open aside.panel{display:flex}
+  .closepanel{display:inline-flex!important}
+}
+@media (max-width:760px){
+  .app{grid-template-columns:minmax(0,1fr);height:auto}
+  nav.side,main.list{overflow:visible}
+  nav.side{border-right:0;border-bottom:1px solid var(--line)}
+  main.list{padding:20px 16px}
+  aside.panel{padding:22px 16px}
+}
+.closepanel{display:none}
+/* focus: the list folds away so the panel (and its reply box) takes its room; only on wide
+   windows, where the panel is a column, and only while a session or PR is picked */
+.iconbtn[aria-pressed=true]{background:var(--hover);color:var(--text)}
+.listbtn{margin-left:auto}
+@media (min-width:1181px){
+  .app.focus.picked{grid-template-columns:260px minmax(0,1fr)}
+  .app.focus.picked main.list{display:none}
+  .app.focus.picked aside.panel{padding-left:40px;padding-right:40px}
+  .app.focus.picked .reply textarea{min-height:160px}
+}
+
+/* ---------- digest ---------- */
+.app.wide{grid-template-columns:260px minmax(0,1fr)}
+.app.wide aside.panel{display:none!important}
+.app.wide main.list{border-right:0}
+.dg{display:flex;flex-direction:column;gap:28px;max-width:1040px;padding:6px 10px 20px}
+.dg .top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.dg h1{margin:0;font-family:var(--serif);font-weight:400;font-size:44px;line-height:1;letter-spacing:-.01em}
+.dg .sub{margin:6px 0 0;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--amber2)}
+.dg .say{margin:10px 0 0;max-width:72ch;font-size:15px;line-height:1.55;color:var(--dim)}
+.dg .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:10px}
+.dg .stat{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 16px;border:1px solid #2f2a23;border-radius:10px;background:var(--panel);text-align:left}
+.dg .stat b{font-family:var(--serif);font-weight:400;font-size:34px;line-height:1}
+.dg .stat span{font-size:12.5px;color:var(--dim)}
+.dg section{display:flex;flex-direction:column;gap:8px;scroll-margin-top:16px}
+.dg .sh{display:flex;align-items:baseline;gap:10px}
+.dg .sh i{width:7px;height:7px;border-radius:50%;flex:none}
+.dg .sh h2{margin:0;font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--text)}
+.dg .sh span{font-family:var(--mono);font-size:11px;color:var(--dimmer)}
+.dgi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:start;padding:14px 16px;border:1px solid #2f2a23;border-radius:10px;background:var(--panel)}
+.dgi.needs,.dgi.heads{border-color:#4a3a1f;background:#211c14}
+.dgi.prs{border-color:#2c3a52;background:#171c26}
+.dgi.failed{border-color:#5a2e22;background:#21150f}
+.dgi .body{display:flex;flex-direction:column;gap:4px;min-width:0}
+.dgi .t{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.dgi h3{margin:0;font-family:var(--serif);font-weight:400;font-size:21px;line-height:1.15;overflow-wrap:anywhere}
+.dgi .when{font-family:var(--mono);font-size:11px;color:var(--dimmer)}
+.dgi .meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:11.5px;color:var(--dimmer)}
+.dgi p{margin:0;font-size:13.5px;color:var(--dim)}
+.dgi blockquote{margin:4px 0 0;padding:8px 12px;border-left:2px solid var(--line3);font-size:13px;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere;max-height:9em;overflow:auto}
+.dgi .acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+.dgi .cta{min-height:40px;text-decoration:none;font-weight:600}
+.dgi.needs .cta{border:0;background:var(--amber);color:#1a1206}
+.dgi.prs .cta{border:0;background:var(--blue);color:#0f1522}
+.dgi .ex{min-height:40px;border:1px solid var(--line4);background:transparent;color:var(--text);text-decoration:none}
+.dgi .seen{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:1px solid var(--line3);border-radius:8px;background:transparent;color:var(--dimmer)}
+.dgi .seen:hover{color:var(--text);border-color:var(--line4)}
+.dg .bg{display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+.dg .bg div{display:flex;gap:8px 20px;flex-wrap:wrap;font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+.dg .bg .err{color:var(--red)} .dg .bg .warn{color:var(--amber2)} .dg .bg .off{color:var(--dimmer)}
+.rangebtn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:36px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--dim);font-size:13px;text-align:left}
+.rangebtn[aria-pressed=true]{background:var(--hover);color:var(--text)}
+.rangebtn span:last-child{font-family:var(--mono);font-size:11.5px;opacity:.75}
+
+/* ---------- disk ---------- */
+.dk .bar{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--sunk)}
+.dk .bar span{display:block;height:100%;border-right:1px solid var(--bg);min-width:0}
+.dk .bar span.free{box-shadow:inset 0 0 0 1px var(--line4)}
+.dk .legend{display:flex;gap:6px 18px;flex-wrap:wrap;font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+.dk .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.dkc{border:1px solid #2f2a23;border-radius:10px;background:var(--panel);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.dkc .hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.dkc .hd b{font-family:var(--serif);font-weight:400;font-size:22px;line-height:1.1}
+.dkc .hd .sz{font-family:var(--mono);font-size:13px;color:var(--text)}
+.dkc .hd .src{font-family:var(--mono);font-size:11px;color:var(--dimmer)}
+.dkc .hd .rc{margin-left:auto;font-family:var(--mono);font-size:11.5px}
+.dkc .rows{display:flex;flex-direction:column;gap:6px}
+.dkc .row2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-size:13.5px}
+.setupv .row3{display:grid;grid-template-columns:10px minmax(140px,1fr) minmax(0,1.6fr) auto;gap:2px 12px;align-items:baseline;font-size:13.5px}
+.setupv .row3>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.setupv .row3 .p{font-family:var(--mono);font-size:11px;color:var(--dimmer);margin-left:8px}
+.setupv .row3 .n{font-size:12.5px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.setupv .row3 .s{font-family:var(--mono);font-size:12px;text-align:right;white-space:nowrap;color:var(--dim)}
+.setupv .dot{display:inline-block;width:8px;height:8px;border-radius:50%;align-self:center}
+.setupv .rows{display:flex;flex-direction:column;gap:4px}
+@media (max-width:760px){
+  .setupv .row3{grid-template-columns:10px minmax(0,1fr);row-gap:0}
+  .setupv .row3 .n,.setupv .row3 .s{grid-column:2;white-space:normal;text-align:left;overflow:visible}
+  .setupv .rows{gap:10px}
+}
+.dkc .row2 .p{font-family:var(--mono);font-size:11px;color:var(--dimmer);margin-left:8px}
+.dkc .row2 .s{font-family:var(--mono);font-size:12.5px;text-align:right}
+.dkc .row2 .n{grid-column:1/-1;font-size:12.5px;color:var(--dim)}
+.dkc .items{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--sunk)}
+.dkc .it{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 10px;align-items:baseline;font-size:12.5px}
+.dkc .it .pa{font-family:var(--mono);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dkc .it .me{grid-column:1/-1;font-size:11.5px;color:var(--dimmer)}
+.tag{padding:1px 6px;border-radius:3px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;background:var(--done-bg);color:var(--dim)}
+.tag.leftover,.tag.old{background:var(--needs-bg);color:var(--amber2)} .tag.in-use{background:var(--work-bg);color:var(--green)}
+.dkc .act{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 12px;border:1px solid var(--line2);border-radius:8px}
+.dkc .act .l{font-size:13.5px} .dkc .act code{display:block;font-family:var(--mono);font-size:11.5px;color:var(--dimmer);margin-top:2px;overflow-wrap:anywhere}
+.dkc .act .g{font-family:var(--mono);font-size:11.5px;color:var(--green);white-space:nowrap}
+.dkc .act .cf{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--dim);padding-top:6px;border-top:1px solid var(--line)}
+.dkc .act .out{grid-column:1/-1;font-family:var(--mono);font-size:11px;color:var(--dimmer);white-space:pre-wrap;max-height:8em;overflow:auto}
+
+/* ---------- issues ---------- */
+.is .counts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.is .cnt{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line2);border-radius:999px;font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+.is .cnt b{font-weight:500;color:var(--text)}
+.pick{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;padding:14px 16px;border:1px solid #2f2a23;border-radius:10px;background:var(--panel)}
+.pick .num{font-family:var(--serif);font-size:30px;line-height:1;color:var(--amber2);padding-top:2px}
+.pick h3{margin:0;font-family:var(--serif);font-weight:400;font-size:21px;line-height:1.15}
+.pick h3 a{color:var(--text);text-decoration:none} .pick h3 a:hover{color:var(--amber2)}
+.pick .ref{font-family:var(--mono);font-size:11.5px;color:var(--dimmer)}
+.pick .sigs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.sig{padding:2px 8px;border-radius:4px;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;background:var(--done-bg);color:var(--text)}
+.sig.due{background:var(--needs-bg);color:var(--amber2)} .sig.security{background:#2e1a15;color:var(--red)}
+.pick p{margin:0;font-size:13.5px;color:var(--dim)}
+.pick .acts{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+code.md{font-family:var(--mono);font-size:.9em;background:var(--sunk);padding:1px 5px;border-radius:4px}
+.pick code{font-family:var(--mono);font-size:12px;color:var(--text);background:var(--sunk);padding:4px 8px;border-radius:6px}
+.fixrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:10px 14px;border:1px solid #2f2a23;border-radius:10px;background:var(--panel)}
+.fixrow .t{font-size:13.5px} .fixrow .t span{font-family:var(--mono);font-size:11.5px;color:var(--dimmer);margin-right:8px}
+.fixrow p{margin:0;font-size:13px;color:var(--dim)}
+.fixrow .ok{font-family:var(--mono);font-size:11.5px;color:var(--green)}
+.dupe{padding:12px 16px;border:1px solid #4a3a1f;border-radius:10px;background:#211c14;display:flex;flex-direction:column;gap:6px}
+.dupe .ss{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.dupe .ss span.k{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dimmer);width:52px;display:inline-block}
+.is .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.is .tools input{min-height:38px;padding:0 12px;border:1px solid var(--line3);border-radius:8px;background:var(--sunk);min-width:220px}
+.theme{border:1px solid #2f2a23;border-radius:10px;background:var(--panel);overflow:hidden}
+.theme .th{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border:0;background:transparent;color:var(--text);text-align:left}
+.theme .th b{font-family:var(--serif);font-weight:400;font-size:20px;line-height:1.1}
+.theme .th span{font-family:var(--mono);font-size:11px;color:var(--dimmer)}
+.theme .th .chev{margin-left:auto;transition:transform .15s}
+.theme .th[aria-expanded=false] .chev{transform:rotate(-90deg)}
+.theme .wrap{overflow-x:auto}
+.theme table{width:100%;border-collapse:collapse;font-size:13px;min-width:860px}
+.theme th{text-align:left;padding:6px 10px;font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--dimmer);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.theme td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.theme tr:last-child td{border-bottom:0}
+.theme tr.wait td{opacity:.6}
+.theme td.ref{font-family:var(--mono);font-size:11.5px;white-space:nowrap} .theme td.ref a{color:var(--amber2);text-decoration:none}
+.theme td.ttl a{color:var(--text);text-decoration:none} .theme td.ttl a:hover{color:var(--amber2)}
+.theme td.ttl .epic{margin-left:6px;padding:1px 5px;border-radius:3px;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;background:var(--done-bg);color:var(--dimmer)}
+.theme td.mono{font-family:var(--mono);font-size:11.5px;color:var(--dim);white-space:nowrap}
+.theme td.sess a{color:var(--text);text-decoration:none;font-size:12.5px} .theme td.sess .warn{color:var(--amber2)} .theme td.sess .weak{color:var(--dimmer)}
+.theme td.next{color:var(--dim);min-width:200px}
+.st{display:inline-block;padding:2px 7px;border-radius:4px;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;white-space:nowrap;background:var(--done-bg);color:var(--text)}
+.st.inprogress{background:var(--work-bg);color:var(--green)} .st.backlog{color:var(--gray)} .st.blocked{background:#2e1a15;color:var(--red)}
+.st.noboard{background:var(--needs-bg);color:var(--amber2)}
+@media (max-width:760px){
+  .app.wide{grid-template-columns:minmax(0,1fr)}
+  .dg{padding:0}
+  .dg h1{font-size:36px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="side col" aria-label="Main" id="side"></nav>
+  <main class="list col" aria-label="Sessions" id="list"></main>
+  <aside class="panel col" aria-label="Selected session" id="panel"><p class="placeholder">Pick a session.</p></aside>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<dialog id="newdlg" aria-labelledby="newdlg-t">
+  <form method="dialog" id="newform">
+    <h3 id="newdlg-t">New session</h3>
+    <label>Directory<select name="cwd" id="newcwd"></select></label>
+    <label>Or another path<input name="cwd2" placeholder="~/code/…" autocomplete="off"></label>
+    <label>Group<select name="group" id="newgroup"></select></label>
+    <label>First prompt<textarea name="text" rows="4" required placeholder="What should it do?"></textarea></label>
+    <div class="acts"><button class="btn primary" value="go">Start</button><button class="btn ghost" value="cancel" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="askdlg" aria-labelledby="askdlg-t">
+  <form method="dialog" id="askform">
+    <h3 id="askdlg-t"></h3>
+    <p class="why" id="askmsg" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
+    <label id="askfield" hidden><span id="asklabel"></span><input name="value" maxlength="40" autocomplete="off"></label>
+    <div class="acts"><button class="btn primary" value="ok" id="askok">OK</button><button class="btn ghost" value="cancel" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="freshdlg" aria-labelledby="freshdlg-t">
+  <h3 id="freshdlg-t">Start fresh</h3>
+  <p class="why" id="freshwhy"></p>
+  <ol>
+    <li>Ask this session for a handoff note: what was done, what's left, files touched, decisions.</li>
+    <li>Save the note under <span class="mono">handoffs/</span>.</li>
+    <li>Start a new session in <span class="mono" id="freshcwd"></span> with the note as its first prompt. It reports where things stand and waits for you.</li>
+    <li>Link the two, copy the group and labels, and mark this one Done.</li>
+  </ol>
+  <p class="note" id="freshstep"></p>
+  <div class="acts" style="margin-top:14px"><button class="btn primary" id="freshgo">Start fresh</button><button class="btn ghost" id="freshcancel">Cancel</button></div>
+</dialog>
+
+<script>
+"use strict";
+const TOKEN = (document.querySelector('meta[name="wl-token"]') || {}).content || "";
+const PALETTE = ["#ef8a72", "#e8a33d", "#8fb4f0", "#c9a3e6", "#79c7a3", "#b3aa9b", "#e6c86e", "#7fc4c9"];
+const PLACEHOLDER = {permission: "Or tell Claude what to do instead…", question: "Or type your own answer…",
+  input: "Reply to Claude…", working: "Send a follow-up when it finishes…", review: "Ask for a change to the PR…",
+  others: "Nudge it, or add context…", done: "Pick this session back up…"};
+const S = {
+  items: [], groups: [], meta: {}, q: "", searching: "", needs: false, waiting: false, group: "", labels: [], people: [], month: "", focus: false, permPending: {}, modelPending: {}, setup: null, setupError: "",
+  scope: "default", selected: "", detail: null, run: null, events: [], evSeq: 0, adding: false, newGroup: false,
+  renaming: "", usage: null, answers: {}, error: "", draft: {},
+  view: "sessions", prs: [], prsMeta: {}, prFilter: "open", prSel: "", prDetail: null, prPicked: {}, prNote: "",
+  merge: {method: "squash", del: true, auto: false},
+  digest: null, dgRange: "away",
+  issues: null, isQ: "", isHide: false, isCollapsed: {}, isPending: {}, isApplied: {},
+  disk: null, dkConfirm: "", dkRunning: "", dkDone: {},
+};
+try { const r = localStorage.getItem("worklog-desk-digest-range"); if (["away", "day", "week"].includes(r)) S.dgRange = r; } catch (e) { /* storage off */ }
+try { S.focus = localStorage.getItem("worklog-desk-focus") === "1"; } catch (e) { /* storage off */ }
+function applyFocus(picked) {
+  // `picked` false: the panel shows no toggle (nothing picked, loading, an
+  // error), so the list must stay reachable whatever the saved preference
+  const app = document.querySelector(".app");
+  app.classList.toggle("focus", S.focus);
+  app.classList.toggle("picked", picked === undefined ? (S.view === "sessions" && !!S.selected) || (S.view === "prs" && !!S.prSel) : !!picked);
+}
+function setFocus(on) {
+  S.focus = !!on;
+  try { localStorage.setItem("worklog-desk-focus", S.focus ? "1" : "0"); } catch (e) { /* storage off */ }
+  applyFocus();
+  for (const b of document.querySelectorAll('[data-act="focus"]')) {
+    b.setAttribute("aria-pressed", S.focus); b.setAttribute("aria-label", S.focus ? "Show the list" : "Hide the list");
+    b.title = S.focus ? "Show the list" : "Hide the list so this panel has the room";
+  }
+}
+function focusBtn() {
+  return `<button type="button" class="iconbtn listbtn" data-act="focus" aria-pressed="${S.focus}" aria-label="${S.focus ? "Show the list" : "Hide the list"}" title="${S.focus ? "Show the list" : "Hide the list so this panel has the room"}">${ICON.cols}</button>`;
+}
+let listTimer = null, detailTimer = null, evAbort = null, searchTimer = null;
+const BOOT = {started: null};                 // the server instance this page was loaded from
+const DRAFTS_KEY = "worklog-desk-drafts";
+function keepDrafts() {                       // across a reload after a restart
+  try {
+    saveDraft();
+    const nt = document.getElementById("prnote"); if (nt) S.prNote = nt.value;
+    sessionStorage.setItem(DRAFTS_KEY, JSON.stringify({draft: S.draft, pr: S.prSel && S.prNote ? {key: S.prSel, note: S.prNote} : null}));
+  } catch (e) { /* storage off */ }
+}
+try {
+  const kept = JSON.parse(sessionStorage.getItem(DRAFTS_KEY) || "null");
+  sessionStorage.removeItem(DRAFTS_KEY);
+  if (kept) {
+    Object.assign(S.draft, kept.draft || {});
+    if (kept.pr) { S.keptPr = kept.pr; S.prSel = kept.pr.key; S.prNote = kept.pr.note; }   // reopen it, note and all (and keep it for a second reload)
+  }
+} catch (e) { /* storage off */ }
+
+// ---------------------------------------------------------------- helpers
+const h = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+// Escaped text with its http(s) URLs as links (new tab; the app opens them in the browser).
+// URLs are found in the raw text and each piece is escaped on its own, so the href is the
+// URL as written (matching the escaped text mangled `&`, `&copy;` and
+// `[::1]`). Trailing punctuation and an unbalanced closing paren or bracket stay outside.
+function linkify(s) {
+  const balanced = (url, open, close) => url.split(open).length - 1 >= url.split(close).length - 1;
+  let out = "", last = 0;
+  // a backtick ends a URL (`https://…`), and so does "](" (the Markdown [text](url) form)
+  const text = String(s == null ? "" : s), re = /https?:\/\/(?:[^\s<>"'`\]]|\](?!\())+/gi;   // HTTPS:// counts too
+  for (let m; (m = re.exec(text)) !== null;) {
+    let url = m[0], tail = "";
+    const before = text.slice(Math.max(0, m.index - 2), m.index);
+    while (/[.,;:!?)\]*_]$/.test(url)) {
+      const c = url.slice(-1);
+      if ((c === ")" && balanced(url, "(", ")")) || (c === "]" && balanced(url, "[", "]"))) break;
+      if (c === "_" && !before.endsWith("_")) break;                   // `_` ends URLs; it is emphasis only when it opened one
+      tail = c + tail; url = url.slice(0, -1);
+    }
+    out += h(text.slice(last, m.index)) + `<a href="${h(url)}" target="_blank" rel="noopener">${h(url)}</a>` + h(tail);
+    last = m.index + m[0].length;
+  }
+  return out + h(text.slice(last));
+}
+// Claude's replies and review comments are Markdown: show code spans, bold, italics and
+// headings; lists and paragraphs already read right under white-space: pre-wrap.
+function mdLite(s) {
+  return String(s == null ? "" : s).split(/(`[^`\n]+`)/).map((p) => {
+    if (p.length > 2 && p[0] === "`" && p.endsWith("`")) return `<code class="md">${h(p.slice(1, -1))}</code>`;
+    return linkify(p)
+      .replace(/^#{1,6} +(.+)$/gm, "<b>$1</b>")
+      .replace(/\*\*(?=\S)([^*\n]*?\S)\*\*/g, "<b>$1</b>")
+      .replace(/(^|[\s(])[*_](?=[^\s*_])([^*_\n]*?[^\s*_])[*_](?=[\s).,;:!?]|$)/gm, "$1<em>$2</em>");
+  }).join("");
+}
+function dotFor(name) { let x = 0; for (const c of name) x = (x * 31 + c.charCodeAt(0)) >>> 0; return PALETTE[x % PALETTE.length]; }
+function ago(t) {
+  if (!t) return "";
+  const s = Math.max(0, Date.now() / 1000 - t);
+  if (s < 60) return "now"; if (s < 3600) return Math.floor(s / 60) + "m";
+  if (s < 86400) return Math.floor(s / 3600) + "h"; return Math.floor(s / 86400) + "d";
+}
+const tsOf = (iso) => iso ? Date.parse(iso) / 1000 : 0;
+function kTok(n) { if (!n) return "0"; if (n >= 1e6) return (n / 1e6).toFixed(1) + "M"; if (n >= 1e3) return Math.round(n / 1e3) + "k"; return String(n); }
+function dayLabel(iso) { if (!iso) return ""; const d = new Date(iso); return d.toLocaleDateString(undefined, {month: "short", day: "numeric"}); }
+function monthLabel(key) { const [y, m] = key.split("-"); return y + " · " + new Date(+y, +m - 1, 1).toLocaleString(undefined, {month: "long"}); }
+function toast(msg, err) {
+  const t = document.getElementById("toast"); t.textContent = msg; t.className = "toast" + (err ? " err" : ""); t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, err ? 6000 : 2600);
+}
+async function api(path, body) {
+  const opts = body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json", "X-WL-Token": TOKEN}, body: JSON.stringify(body)};
+  const r = await fetch(path, opts);
+  let j = {}; try { j = await r.json(); } catch (e) { /* empty */ }
+  if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+  return j;
+}
+function ageLabel(it) {
+  const a = ago(it.since || tsOf(it.last));
+  if (it.needs) return "waiting " + a;
+  if (it.kind === "working") return "running " + a;
+  if (it.kind === "waiting") return "parked " + a;
+  if (it.kind === "review") return "ready " + a + " ago";
+  return a + " ago";
+}
+function hasAll(have, want) { return want.every((w) => have.includes(w)); }
+function terms() { return S.searching.toLowerCase().split(/\s+/).filter(Boolean); }
+function highlight(text) {
+  const ts = terms(); if (!ts.length) return h(text);
+  const re = new RegExp("(" + ts.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "ig");
+  return h(text).replace(re, "<mark>$1</mark>");
+}
+
+// ---------------------------------------------------------------- data
+function inScope(it) { return S.scope === "all" || S.searching || S.month || it.scope !== "older"; }
+function visible() {
+  return S.items.filter((it) => inScope(it)
+    && (!S.group || (S.group === "__none" ? !it.group : it.group === S.group))
+    && (!S.needs || it.needs) && (!S.waiting || it.kind === "waiting") && (!S.month || it.month === S.month)
+    && hasAll(it.labels, S.labels) && hasAll(it.people, S.people));
+}
+async function loadList() {
+  try {
+    const j = await api("/api/desk/sessions?q=" + encodeURIComponent(S.searching));
+    S.items = j.items; S.groups = j.groups; S.meta = j; S.error = "";
+    if (BOOT.started == null && j.server) BOOT.started = j.server.started;
+    if (j.server && j.server.started !== BOOT.started && !BOOT.dropped) {
+      BOOT.dropped = true;                 // a run of the old server is gone: stop following it
+      if (evAbort) evAbort.abort();
+      S.run = null; S.events = [];
+    }
+    if (S.landing && !j.scanning) {      // a new visit with unseen news opens on the Digest,
+      S.landing = false;                 // decided once the sessions are read
+      if (j.digest_new && j.visit && j.now - j.visit.started < 120) { location.hash = "#digest"; return; }
+    }
+    if (!S.landing && !S.selected && !S.run && S.view === "sessions") { const first = visible().sort(byRank)[0]; if (first) select(first.sid, true); }
+  } catch (e) { S.error = e.message; }
+  if (S.view === "prs") { renderPRSide(); return; }
+  if (S.view === "digest") { renderDigestSide(); return; }
+  if (S.view === "issues") { renderIssuesSide(); return; }
+  if (S.view === "disk") { renderDiskSide(); return; }
+  if (S.view === "setup") { renderSetupSide(); return; }
+  renderSide(); renderList();
+}
+async function loadDetail() {
+  if (!S.selected) return;
+  try {
+    const d = await api("/api/desk/session?sid=" + S.selected);
+    if (d.sid !== S.selected || S.view !== "sessions") return;     // a late answer after leaving Sessions
+    S.detail = d;
+    if (d.run && (!S.run || S.run.id !== d.run.id)) startEvents(d.run.id);
+    if (!d.run && S.run && S.run.status === "closed") { S.run = null; }
+  } catch (e) { S.detail = {error: e.message, sid: S.selected}; }
+  renderPanel();
+}
+async function loadUsage(force) {
+  try { S.usage = await api("/api/desk/usage" + (force ? "?refresh=1" : "")); } catch (e) { S.usage = {error: e.message, bars: []}; }
+  renderSide();
+}
+function byRank(a, b) { return a.rank - b.rank || (b.since || tsOf(b.last)) - (a.since || tsOf(a.last)); }
+
+// ---------------------------------------------------------------- events (a reply in progress)
+async function startEvents(runId) {
+  if (evAbort) evAbort.abort();
+  S.run = {id: runId, status: "starting"}; S.events = []; S.evSeq = 0; S.textRow = null; S.thinkRow = null;
+  const ctl = new AbortController(); evAbort = ctl;
+  let follow = "";
+  while (!ctl.signal.aborted) {
+    try {
+      const r = await fetch("/api/desk/events?run=" + runId + "&after=" + S.evSeq + "&wait=20", {signal: ctl.signal});
+      if (!r.ok) break;
+      const j = await r.json();
+      if (ctl.signal.aborted) return;                              // stopped while waiting
+      for (const ev of j.events) {
+        S.evSeq = Math.max(S.evSeq, ev.seq);
+        // streamed text and thinking accumulate into one row each, held by reference (S.textRow / S.thinkRow):
+        // a model or approvals switch emits its own event mid-turn, so "the last event" is not the row.
+        // A turn boundary (your next prompt, the result, an error) closes what is still open: a turn that
+        // errored before its thinking block must not keep pulsing or absorb the next turn's thinking
+        if (ev.type === "you" || ev.type === "result" || ev.type === "error") {
+          if (S.thinkRow && S.events.includes(S.thinkRow)) Object.assign(S.thinkRow, {type: "thinking", secs: Math.max(0, ev.at - S.thinkRow.since)});
+          if (S.textRow && S.events.includes(S.textRow)) S.textRow.type = "text";
+          S.textRow = null; S.thinkRow = null;
+        }
+        if (ev.type === "delta") { if (S.textRow && S.events.includes(S.textRow)) { S.textRow.text += ev.text; continue; } S.textRow = {type: "stream", text: ev.text}; S.events.push(S.textRow); continue; }
+        if (ev.type === "text") { const i = S.textRow ? S.events.indexOf(S.textRow) : -1; S.textRow = null; if (i >= 0) { S.events[i] = ev; continue; } }   // the block lands where its stream was
+        // thinking: "think" deltas carry a token estimate and, for a thinking update, text; the "thinking"
+        // block that follows ends the row (its text is the update's summary, "" for redacted thinking)
+        if (ev.type === "think") { if (S.thinkRow && S.events.includes(S.thinkRow)) { S.thinkRow.text += ev.text; S.thinkRow.tokens += ev.tokens || 0; continue; } S.thinkRow = {type: "thinkstream", text: ev.text, tokens: ev.tokens || 0, since: ev.at}; S.events.push(S.thinkRow); continue; }
+        if (ev.type === "thinking") {
+          const i = S.thinkRow ? S.events.indexOf(S.thinkRow) : -1, row = {type: "thinking", text: ev.text, tokens: 0, secs: 0};
+          if (i >= 0) { row.tokens = S.thinkRow.tokens; row.secs = Math.max(0, ev.at - S.thinkRow.since); S.events[i] = row; } else S.events.push(row);
+          S.thinkRow = null; continue;
+        }
+        if (ev.type === "session" && (j.run.fork || j.run.new) && S.selected !== ev.sid) follow = ev.sid;
+        S.events.push(ev);
+      }
+      S.run = j.run;
+      if (follow && S.run && S.run.id === runId) { const to = follow; follow = ""; select(to, false, true); continue; }
+      if (j.events.length) { renderPanel(); loadList(); }
+      if (j.run.status === "closed") break;
+    } catch (e) { if (ctl.signal.aborted) return; await new Promise((res) => setTimeout(res, 2000)); }
+  }
+}
+
+// ---------------------------------------------------------------- sidebar
+function navHtml(openN) {
+  const prN = S.meta.prs_open != null ? S.meta.prs_open : "";
+  const cur = (v) => (S.view === v ? ' aria-current="page"' : "");
+  return `<div class="brand"><span>Work</span><em>log</em></div>
+  <div class="navlinks">
+    <a class="navlink" href="#digest"${cur("digest")}>Digest <span class="n" style="color:var(--amber2)">${S.meta.digest_new ? S.meta.digest_new + " new" : ""}</span></a>
+    <a class="navlink" href="#sessions"${cur("sessions")}>Sessions <span class="n">${openN}</span></a>
+    <a class="navlink" href="#prs"${cur("prs")}>Pull requests <span class="n">${prN}</span></a>
+    ${(S.meta.issues || {}).enabled ? `<a class="navlink" href="#issues"${cur("issues")}>Issues <span class="n">${S.meta.issues.total || ""}</span></a>` : ""}
+    <a class="navlink" href="#disk"${cur("disk")}>Disk <span class="n">${S.meta.disk_free ? gb(S.meta.disk_free) + " free" : ""}</span></a>
+    <a class="navlink" href="#setup"${cur("setup")}>Setup <span class="n"${(S.meta.setup || {}).failed && S.meta.setup.failed.length ? ' style="color:var(--red)"' : ""}>${setupBadge()}</span></a>
+    <a class="navlink" href="/" title="The catalog of every session, and the thread tracker">Catalog &amp; threads <span class="n">&#8599;</span></a>
+  </div>` + staleHtml();
+}
+function staleHtml() {
+  const sv = S.meta.server;
+  if (sv && BOOT.started != null && sv.started !== BOOT.started) {     // restarted from another page
+    return `<div class="stale" role="status"><span><b>The desk server restarted.</b> Reload this page to get its new code. Unsent replies are kept.</span>
+    <button type="button" class="btn sm" data-act="reload-page">Reload</button></div>`;
+  }
+  if (!sv || !sv.stale) return "";
+  const what = sv.loaded && sv.on_disk && sv.loaded !== sv.on_disk ? ` (${h(sv.loaded)} → ${h(sv.on_disk)})` : "";
+  return `<div class="stale" role="status"><span><b>Worklog was updated${what}.</b> This server still runs the code it started with, so new screens or fixes may not work until it restarts.</span>
+    <button type="button" class="btn sm" data-act="restart">Restart server</button></div>`;
+}
+function renderSide() {
+  if (S.view === "prs") return renderPRSide();
+  if (S.view === "digest") return renderDigestSide();
+  if (S.view === "issues") return renderIssuesSide();
+  if (S.view === "disk") return renderDiskSide();
+  if (S.view === "setup") return renderSetupSide();
+  const side = document.getElementById("side");
+  if (side.contains(document.activeElement) && document.activeElement.form) return;   // typing a group name
+  const all = S.items.filter((it) => it.scope !== "older");
+  const needsN = S.items.filter((it) => it.needs && it.scope !== "older").length;
+  const openN = S.items.filter((it) => it.scope === "open").length;
+  const waitN = S.items.filter((it) => it.kind === "waiting").length;
+  const staleN = S.items.filter((it) => it.kind === "waiting" && (it.watchers || []).some((w) => w.stale)).length;
+  const gcount = (g) => all.filter((it) => (g === "__none" ? !it.group : it.group === g));
+  const groups = S.groups.map((g) => ({name: g, key: g})).concat([{name: "Ungrouped", key: "__none"}]);
+  const labelCounts = {}, peopleCounts = {}, monthCounts = {};
+  for (const it of S.items) {
+    if (it.scope !== "older") { it.labels.forEach((l) => labelCounts[l] = (labelCounts[l] || 0) + 1); it.people.forEach((p) => peopleCounts[p] = (peopleCounts[p] || 0) + 1); }
+    if (it.month) monthCounts[it.month] = (monthCounts[it.month] || 0) + 1;
+  }
+  S.labels.forEach((l) => labelCounts[l] = labelCounts[l] || 0); S.people.forEach((p) => peopleCounts[p] = peopleCounts[p] || 0);
+  const byCount = (o) => Object.keys(o).sort((a, b) => o[b] - o[a] || a.localeCompare(b));
+  let html = navHtml(openN) + `
+  <button type="button" class="sbtn needsbtn" data-act="needs" aria-pressed="${S.needs}"><span class="dot" aria-hidden="true"></span><span class="grow">Needs you</span><span class="nd">${needsN}</span></button>
+  <button type="button" class="sbtn waitbtn" data-act="waiting" aria-pressed="${S.waiting}" title="Open sessions parked on a background command, a Monitor, a scheduled wakeup or a cron: they wake themselves"><span class="dot" aria-hidden="true"></span><span class="grow">Watchers</span>${staleN ? `<span class="nd" title="${staleN} look stale">${staleN} stale</span>` : ""}<span class="ct">${waitN}</span></button>
+  <div class="sect"><h2 class="cap">Groups</h2><div>`;
+  for (const g of groups) {
+    const items = gcount(g.key); if (g.key === "__none" && !items.length) continue;
+    const nd = items.filter((it) => it.needs).length, on = S.group === g.key;
+    if (S.renaming === g.key) {
+      html += `<form class="inline-input" data-form="rename" data-name="${h(g.key)}"><input name="to" value="${h(g.name)}" aria-label="New name for ${h(g.name)}" maxlength="40"><button class="btn sm">Save</button></form>`;
+      continue;
+    }
+    html += `<div class="grouprow"><button type="button" class="sbtn" data-act="group" data-v="${h(g.key)}" aria-pressed="${on}"><span class="grow">${h(g.name)}</span>${nd ? `<span class="nd">${nd}!</span>` : ""}<span class="ct">${items.length}</span></button>`;
+    if (g.key !== "__none") html += `<span class="tools"><button type="button" class="iconbtn" data-act="rename-group" data-v="${h(g.key)}" aria-label="Rename group ${h(g.name)}">${ICON.pen}</button><button type="button" class="iconbtn" data-act="delete-group" data-v="${h(g.key)}" aria-label="Delete group ${h(g.name)}">${ICON.x}</button></span>`;
+    html += `</div>`;
+  }
+  html += S.newGroup ? `<form class="inline-input" data-form="newgroup"><input name="name" placeholder="Group name" aria-label="New group name" maxlength="40"><button class="btn sm">Add</button></form>`
+    : `<button type="button" class="sbtn" data-act="new-group" style="color:var(--dimmer)">${ICON.plus}<span class="grow">New group</span></button>`;
+  html += `</div></div>`;
+  const labs = byCount(labelCounts);
+  if (labs.length) {
+    html += `<div class="sect"><h2 class="cap">Labels</h2><div class="chips">` + labs.map((l) => `<button type="button" class="chip" data-act="label" data-v="${h(l)}" aria-pressed="${S.labels.includes(l)}"><span class="ldot" style="background:${dotFor(l)}" aria-hidden="true"></span>${h(l)}<span class="c">${labelCounts[l]}</span></button>`).join("") + `</div></div>`;
+  }
+  const ppl = byCount(peopleCounts).slice(0, 24);
+  if (ppl.length) {
+    html += `<div class="sect"><h2 class="cap">People</h2><div class="chips">` + ppl.map((p) => `<button type="button" class="chip" data-act="person" data-v="${h(p)}" aria-pressed="${S.people.includes(p)}">${h(p)}<span class="c">${peopleCounts[p]}</span></button>`).join("") + `</div></div>`;
+  }
+  const months = Object.keys(monthCounts).sort().reverse().slice(0, 12);
+  if (months.length) {
+    html += `<div class="sect months"><h2 class="cap">Month</h2><div>` + months.map((m) => `<button type="button" class="sbtn" data-act="month" data-v="${m}" aria-pressed="${S.month === m}"><span class="grow">${monthLabel(m)}</span><span class="ct">${monthCounts[m]}</span></button>`).join("") + `</div></div>`;
+  }
+  html += usageHtml(openN);
+  document.getElementById("side").innerHTML = html;
+}
+
+function usageHtml(openN) {
+  const u = S.usage;
+  let html = `<div class="usage"><div class="ucard"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="cap" style="font-size:10.5px">Usage</span><span class="mono" style="font-size:11px;color:var(--dimmer)">${h(u && u.plan ? u.plan : "")}</span></div>`;
+  if (!u || u.loading) html += `<p class="forecast">Reading plan usage…</p>`;
+  else if (!u.bars.length) html += `<p class="forecast">${h(u.error ? "Usage unavailable: " + u.error : "No plan limits for this login.")}</p>`;
+  for (const b of (u && u.bars) || []) {
+    const pct = Math.max(0, Math.min(100, b.percent || 0));
+    const col = pct >= 80 ? "var(--red)" : pct >= 60 ? "var(--amber2)" : "var(--green)";
+    const reset = b.resets_at ? new Date(b.resets_at) : null;
+    const rs = reset ? ((reset - Date.now()) < 86400000 ? reset.toLocaleTimeString(undefined, {hour: "numeric", minute: "2-digit"}) : reset.toLocaleDateString(undefined, {weekday: "short"})) : "";
+    html += `<div class="ubar"><div class="top"><span>${h(b.label)}</span><span style="color:${col}">${pct}%${rs ? " · resets " + h(rs) : ""}</span></div><div class="track" role="img" aria-label="${h(b.label)} ${pct}% used"><span style="width:${pct}%;background:${col}"></span></div></div>`;
+  }
+  if (u && u.stale) html += `<p class="forecast" style="color:var(--amber2)">Read ${h(ago(u.read_at))} ago; the last refresh failed${u.error ? ": " + h(u.error).slice(0, 80) : ""}.</p>`;
+  else if (u && u.forecast) html += `<p class="forecast">${h(u.forecast)}</p>`;
+  html += `<a class="ulink" href="${h((u && u.link) || "https://claude.ai/settings/usage")}" target="_blank" rel="noopener">Manage usage on claude.ai ${ICON.ext}</a></div>`;
+  const live = S.meta.live || {};
+  const err = S.error || live.cli_error;
+  html += `<div class="watch${err ? " err" : ""}" title="${h(err || "claude agents --json every few seconds")}"><span class="p" aria-hidden="true"></span><span>${err ? "Live state: " + h(err).slice(0, 60) : "Watching " + openN + " open sessions"}</span></div></div>`;
+  return html;
+}
+
+// ---------------------------------------------------------------- list
+function renderList() {
+  if (S.view === "prs") return renderPRList();
+  if (S.view === "digest") return renderDigest();
+  if (S.view === "issues") return renderIssues();
+  if (S.view === "disk") return renderDisk();
+  if (S.view === "setup") return renderSetup();
+  const vis = visible();
+  const total = S.items.filter(inScope).length;
+  const needsN = vis.filter((it) => it.needs).length, openN = vis.filter((it) => it.scope === "open").length;
+  const filters = [];
+  if (S.group) filters.push({t: "group: " + (S.group === "__none" ? "ungrouped" : S.group), k: "group"});
+  if (S.needs) filters.push({t: "needs you", k: "needs"});
+  if (S.waiting) filters.push({t: "waiting on a watcher", k: "waiting"});
+  if (S.month) filters.push({t: "month: " + S.month, k: "month"});
+  S.labels.forEach((l) => filters.push({t: "label: " + l, k: "label", v: l}));
+  S.people.forEach((p) => filters.push({t: "person: " + p, k: "person", v: p}));
+  if (S.searching) filters.push({t: "search: " + S.searching, k: "q"});
+  const active = document.activeElement && document.activeElement.id === "q";
+  let html = `<div class="head"><div><h1>Sessions</h1><p>${needsN} need you · ${openN} open</p></div>
+    <button type="button" class="btn" data-act="new-session">${ICON.plus}<span>New session</span></button></div>
+  <label class="search">${ICON.search}<span class="sr">Search every prompt</span><input id="q" type="search" placeholder="Search every prompt" value="${h(S.q)}" autocomplete="off"><kbd>/</kbd></label>
+  <div class="filters"><span class="showing">Showing ${vis.length} of ${total}</span>`
+    + filters.map((f) => `<button type="button" class="fchip" data-act="unfilter" data-k="${f.k}" data-v="${h(f.v || "")}" aria-label="Remove filter ${h(f.t)}">${h(f.t)} ${ICON.xs}</button>`).join("")
+    + (filters.length ? `<button type="button" class="linkbtn" data-act="clear">Clear all</button>` : "")
+    + `<span class="seg" role="group" aria-label="Which sessions"><button type="button" data-act="scope" data-v="default" aria-pressed="${S.scope === "default"}">open &amp; recent</button><button type="button" data-act="scope" data-v="all" aria-pressed="${S.scope === "all"}">all</button></span></div>`;
+  if (S.meta.scanning && !S.items.length) html += `<div class="empty">Reading transcripts for the first time…</div>`;
+  else if (!vis.length) html += `<div class="empty"><p style="margin:0">No sessions match.</p><button type="button" class="btn ghost sm" data-act="clear">Clear search and filters</button></div>`;
+  const order = S.groups.concat([""]);
+  for (const g of order) {
+    const items = vis.filter((it) => (it.group || "") === g).sort(byRank);
+    if (!items.length) continue;
+    const nd = items.filter((it) => it.needs).length;
+    html += `<section class="group" aria-label="${h(g || "Ungrouped")}"><div class="ghead"><h2>${h(g || "Ungrouped")}</h2><span class="ct">${items.length}</span>${nd ? `<span class="nd">${nd === 1 ? "1 needs you" : nd + " need you"}</span>` : ""}</div><div class="rows">`;
+    for (const it of items) html += rowHtml(it);
+    html += `</div></section>`;
+  }
+  const el = document.getElementById("list");
+  const caret = active ? document.getElementById("q").selectionStart : null;
+  el.innerHTML = html;
+  if (active) { const q = document.getElementById("q"); q.focus(); if (caret != null) q.setSelectionRange(caret, caret); }
+}
+function rowHtml(it) {
+  const hl = it.health && it.health.level !== "fresh" ? `<span class="hchip h-${it.health.level}" title="${h(it.health.reasons.join(", "))}">${h(it.health.label)}</span>` : "";
+  const snip = it.snippet ? `<span class="r3"><span class="lab">Prompt</span><span class="tx">${highlight(it.snippet)}</span></span>` : "";
+  const meta = [h(it.short), h(it.repo + (it.branch ? " · " + it.branch : ""))];
+  if (it.prs) meta.push(it.prs === 1 ? "1 PR" : it.prs + " PRs");
+  return `<button type="button" class="row" data-act="select" data-v="${it.sid}" aria-pressed="${S.selected === it.sid}">
+    <span class="r1"><span class="nm">${highlight(it.name)}</span><span class="age${it.needs ? " needs" : ""}">${h(ageLabel(it))}</span></span>
+    <span class="r2"><span class="state k-${it.kind}">${h(it.state)}</span><span class="sum">${h(it.summary)}</span></span>${snip}${(it.watchers || []).length ? `<span class="r4">${it.watchers.map(wtag).join("")}</span>` : ""}
+    <span class="r4">${meta.join(' <span aria-hidden="true">·</span> ')}${it.labels.map((l) => `<span class="lchip"><span class="ldot" style="background:${dotFor(l)}" aria-hidden="true"></span>${h(l)}</span>`).join("")}${it.people.length ? `<span class="pchip">with ${h(it.people.join(", "))}</span>` : ""}${it.open_in ? `<span>open in ${h(it.open_in)}</span>` : ""}${hl}</span>
+  </button>`;
+}
+
+function clockLabel(epoch) {
+  if (!epoch) return "";
+  const d = new Date(epoch * 1000), sameDay = d.toDateString() === new Date().toDateString();
+  return sameDay ? d.toLocaleTimeString(undefined, {hour: "numeric", minute: "2-digit"}) : d.toLocaleString(undefined, {weekday: "short", hour: "numeric", minute: "2-digit"});
+}
+function wtag(w) {
+  const when = w.wake ? (w.wake > Date.now() / 1000 ? " · wakes " + clockLabel(w.wake) : " · was due " + clockLabel(w.wake))
+    : w.expires ? " · until " + clockLabel(w.expires) : "";
+  return `<span class="wtag${w.stale ? " stale" : ""}" title="${h(w.stale ? "Looks stale: " + w.stale : w.text || w.label)}">${h(w.label)}${w.stale ? " · stale" : h(when)}</span>`;
+}
+
+// ---------------------------------------------------------------- panel
+const HOLD_MS = 20000;                              // the longest a focused select holds the panel rebuild
+function renderPanel(force) {
+  if (S.view === "prs") return renderPRPanel();
+  if (S.view !== "sessions") return;                 // a save that lands after you left for Digest, Issues, Disk or Setup: their screen stays
+  const el = document.getElementById("panel");
+  const d = S.detail;
+  // a working reply streams events, and each batch rebuilds the panel: a <select> you have open would
+  // close under you (the rebuilt one is a new element). While one of the panel's selects has focus the
+  // rebuild waits; it runs when focus leaves (focusout below), or when a handler passes the select whose
+  // change it finished (force === that select; another select you opened meanwhile keeps holding)
+  const ae = document.activeElement;
+  if (ae && ae.tagName === "SELECT" && el.contains(ae) && force !== ae) {
+    if (!S.panelHeld) S.panelHeld = Date.now();
+    if (Date.now() - S.panelHeld < HOLD_MS) { S.panelDirty = true; return; }   // a select left focused with nothing open would hold it for ever
+  }
+  S.panelDirty = false; S.panelHeld = 0;
+  if (!d) { el.innerHTML = `<p class="placeholder">Pick a session.</p>`; applyFocus(false); return; }
+  if (d.error && S.run && S.events.length) {           // a new or forked session the catalog has not seen yet
+    el.innerHTML = `<p class="placeholder" style="padding:0">Starting the session…</p>` + convoHtml(); applyFocus(false); return;
+  }
+  if (d.error) { el.innerHTML = `<p class="note err">${h(d.error)}</p>`; applyFocus(false); return; }   // no toggle here: the list must show
+  saveDraft();
+  const focused = document.activeElement && document.activeElement.id === "reply";
+  // a keyboard user resting on a panel button (Send, the list toggle, Stop…) keeps it across the poll
+  const onBtn = ae && ae.tagName === "BUTTON" && el.contains(ae) && ae.dataset.act ? {act: ae.dataset.act, v: ae.dataset.v, q: ae.dataset.q} : null;
+  // the panel is rebuilt on every poll: what you opened stays open, and where you scrolled stays
+  const opened = [...el.querySelectorAll("details[open][data-key]")].map((x) => x.dataset.key);
+  const scrollY = el.scrollTop;
+  const li = document.querySelector('[data-form="label"] input');
+  const labelDraft = li ? li.value : "", labelFocused = !!li && document.activeElement === li;
+  const run = S.run && d.run && S.run.id === d.run.id ? S.run : d.run;
+  const it = S.items.find((x) => x.sid === d.sid) || {};
+  const started = dayLabel(d.created);
+  const age = ageLabel({...it, ...d, since: d.since});
+  const hl = d.health;
+  applyFocus();
+  let html = `<div class="phead"><div class="pmeta"><button type="button" class="iconbtn closepanel" data-act="close-panel" aria-label="Close">${ICON.x}</button><span class="state k-${d.kind}">${h(d.state)}</span><span class="t" ${hl ? `title="${h(kTok(hl.tokens))} tokens processed in all, ${h(kTok(hl.output_tokens))} written, ${hl.prompts} prompts, ${hl.compactions} compactions, ${h(hl.model)}"` : ""}>started ${h(started)} · ${h(age)}${hl && hl.context ? " · " + kTok(hl.context) + " in context" : ""}${hl && hl.model ? ` · <span class="modelnow" title="The model and effort of the session's last turn (from its transcript)">on ${h(d.model_label || hl.model)}${hl.effort ? " · " + h(hl.effort) : ""}</span>` : ""}</span>${focusBtn()}</div>
+  <h2>${h(d.name)}</h2>
+  <div class="where"><span class="tag" title="${h(d.cwd)}">${ICON.folder}<span>${h(d.repo + (d.branch ? " · " + d.branch : ""))}</span></span>
+    <button type="button" class="tag" data-act="copy" data-v="${h(d.resume_cmd)}" aria-label="Copy resume command"><span>${h(d.resume_cmd || "claude --resume " + d.sid)}</span>${ICON.copy}</button>
+    ${d.done ? `<button type="button" class="btn ghost sm" data-act="undone">Not done</button>` : `<button type="button" class="btn ghost sm" data-act="done">Mark done</button>`}</div>`;
+  if (d.prev || d.next) html += `<div class="links">${d.prev ? `<button type="button" class="btn ghost sm" data-act="select" data-v="${d.prev}">← Continued from ${h(d.prev.slice(0, 6))}</button>` : ""}${d.next ? `<button type="button" class="btn ghost sm" data-act="select" data-v="${d.next}">Continued in ${h(d.next.slice(0, 6))} →</button>` : ""}</div>`;
+  // organise
+  const groupOpts = [""].concat(d.groups).map((g) => `<option value="${h(g)}"${g === d.group ? " selected" : ""}>${h(g || "No group")}</option>`).join("") + `<option value="__new">New group…</option>`;
+  html += `<div class="org"><div class="orow"><span class="cap">Group</span><select class="sel" id="gsel" aria-label="Group">${groupOpts}</select></div>
+    <div class="orow"><span class="cap">Labels</span>${d.labels.map((l) => `<span class="lbl"><span class="ldot" style="background:${dotFor(l)}" aria-hidden="true"></span>${h(l)}<button type="button" class="x" data-act="unlabel" data-v="${h(l)}" aria-label="Remove label ${h(l)}">${ICON.xs}</button></span>`).join("")}
+      <button type="button" class="addl" data-act="adding" aria-expanded="${S.adding}">${ICON.plus}<span>Add label</span></button></div>`;
+  if (S.adding) {
+    const sugg = [...new Set(d.labels_all.concat(d.auto_tags))].filter((l) => !d.labels.includes(l)).slice(0, 14);
+    html += `<form class="addrow" data-form="label">${sugg.map((l) => `<button type="button" class="lbl" style="padding-right:10px;background:var(--hover)" data-act="addlabel" data-v="${h(l)}"><span class="ldot" style="background:${dotFor(l)}" aria-hidden="true"></span>${h(l)}</button>`).join("")}<input name="label" placeholder="New label…" aria-label="New label" maxlength="40"></form>`;
+  }
+  html += `<div class="orow"><span class="cap">People</span>${d.people.length ? d.people.map((p) => `<button type="button" class="person" data-act="person" data-v="${h(p)}" aria-pressed="${S.people.includes(p)}" title="Show every session that mentions ${h(p)}">${h(p)}</button>`).join("") : `<span class="note">Nobody mentioned</span>`}</div></div>`;
+  // health nudge
+  if (hl && hl.level !== "fresh") {
+    html += `<div class="card health${hl.level === "restart" ? " restart" : ""}"><div class="ctitle" style="color:${hl.level === "restart" ? "var(--red)" : "var(--amber2)"}">${ICON.gauge}<h3>${hl.level === "restart" ? "Time to start fresh" : "This session is getting long"}</h3><span class="tl">${hl.context_pct}% of ${Math.round(hl.window / 1000)}k context</span></div>
+      <p class="why">${h(hl.reasons.join("; "))}. A new session with a handoff note is faster and cheaper, and stays on topic.</p>
+      <div class="acts"><button type="button" class="btn ${hl.level === "restart" ? "primary" : "ghost"} sm" data-act="fresh"${d.sdk ? "" : " disabled"}>Start fresh</button>${d.sdk ? "" : `<span class="note">needs claude-agent-sdk</span>`}</div></div>`;
+  }
+  html += stateCard(d, run);
+  // conversation from this desk
+  if (S.events.length && run) html += convoHtml();
+  // activity
+  if (d.tail.length) html += `<div style="display:flex;flex-direction:column;gap:10px"><h3 class="cap">Recent activity</h3><ol class="tail">${d.tail.slice(0, 6).map((t) => `<li><span class="tn">${h(t.tool)}</span><span class="tt" title="${h(t.text)}">${h(t.text)}</span></li>`).join("")}</ol></div>`;
+  html += replyHtml(d, run);
+  el.innerHTML = html;
+  for (const k of opened) { const x = el.querySelector(`details[data-key="${k}"]`); if (x) x.open = true; }
+  el.scrollTop = scrollY;
+  const nta = document.getElementById("reply");                 // focus() scrolls into view: keep the restored position
+  if (nta) { nta.value = S.draft[d.sid] || ""; if (focused) nta.focus({preventScroll: true}); }
+  if (onBtn) {                                                   // an answer option is act + question index + label: "Yes" can be in two questions
+    const b = el.querySelector(`button[data-act="${onBtn.act}"]${onBtn.q != null ? `[data-q="${CSS.escape(onBtn.q)}"]` : ""}${onBtn.v != null ? `[data-v="${CSS.escape(onBtn.v)}"]` : ""}`);
+    if (b) b.focus({preventScroll: true});
+  }
+  const nli = document.querySelector('[data-form="label"] input');
+  if (nli) { nli.value = labelDraft; if (labelFocused) nli.focus({preventScroll: true}); }
+  const cv = el.querySelector(".convo"); if (cv) cv.scrollTop = cv.scrollHeight;
+}
+function stateCard(d, run) {
+  const p = d.pending;
+  const ours = !!(p && p.run && run && p.run === run.id);
+  const elsewhere = d.open_in ? `<p class="note warn">Open in ${h(d.open_in)}: answer it there.</p>` : "";
+  if (d.kind === "permission") {
+    const isEdit = p && ["Edit", "Write", "MultiEdit", "NotebookEdit"].includes(p.tool);
+    return `<div class="card needs"><div class="ctitle">${ICON.term}<h3>${isEdit ? "Claude wants to edit a file" : "Claude wants to run a command"}</h3><span class="tl">${h(p ? p.tool : "")}</span></div>
+      ${p ? `<pre class="cmd">${h(p.command || p.text)}</pre>` : ""}${p && p.why ? `<p class="why">${h(p.why)}</p>` : ""}
+      ${ours ? `<div class="acts"><button type="button" class="btn primary" data-act="perm" data-v="once">${ICON.check}<span>Approve once</span></button>${p.can_always ? `<button type="button" class="btn ghost" data-act="perm" data-v="always" title="Adds the rule Claude Code suggests to .claude/settings.local.json in this repo">Always allow in this repo</button>` : ""}<button type="button" class="btn danger" data-act="perm" data-v="deny">Deny</button></div><p class="note">To deny with instructions, type them in the reply box and press Deny.</p>` : elsewhere}</div>`;
+  }
+  if (d.kind === "question" && p && p.questions) {
+    let out = `<div class="card needs"><div class="ctitle">${ICON.q}<h3>Claude has a question</h3></div>`;
+    p.questions.forEach((q, qi) => {
+      out += `<p class="big">${h(q.question)}</p><div style="display:flex;flex-direction:column;gap:8px">` + q.options.map((o) => {
+        const sel = (S.answers[qi] || []).includes(o.label);
+        return `<button type="button" class="opt" data-act="opt" data-q="${qi}" data-v="${h(o.label)}" aria-pressed="${sel}"${ours || !d.open_in ? "" : " disabled"}><b>${h(o.label)}</b>${o.description ? `<span>${h(o.description)}</span>` : ""}</button>`;
+      }).join("") + `</div>`;
+    });
+    if (ours) out += `<div class="acts"><button type="button" class="btn primary" data-act="send-answers">Send answer</button></div>`;
+    else if (d.open_in) out += elsewhere;
+    else out += `<p class="note">The session is closed; an option is sent as your reply.</p>`;
+    return out + `</div>`;
+  }
+  if (d.kind === "question" || d.kind === "input") {
+    const msg = d.kind === "question" ? d.summary : (d.digest && d.digest.waiting && d.digest.at ? d.summary : (d.summary || ""));
+    const excerpt = (d.last_text || "").trim();
+    return `<div class="card needs"><div class="ctitle">${ICON.chat}<h3>${d.kind === "question" ? "Claude has a question" : "Claude is waiting for your reply"}</h3></div><p class="big">${mdLite(msg)}</p>${excerpt && excerpt.indexOf(msg) === -1 ? `<details data-key="last-reply"><summary class="note">Last reply</summary><p class="why" style="white-space:pre-wrap;margin-top:8px">${mdLite(excerpt.slice(-1200))}</p></details>` : ""}${d.kind === "question" ? elsewhere : ""}</div>`;
+  }
+  if (d.kind === "working") {
+    const stop = run && run.status && ["working", "waiting"].includes(run.status);
+    return `<div class="card work" style="flex-direction:row;align-items:center;flex-wrap:wrap"><span class="pulse" aria-hidden="true"></span><p style="flex:1;min-width:200px;font-size:15px">${h(d.summary)}</p>${stop ? `<button type="button" class="btn ghost" data-act="stop">${ICON.stop}<span>Stop</span></button>` : d.open_in ? `<span class="note">working in ${h(d.open_in)}</span>` : ""}</div>`;
+  }
+  if (d.kind === "review") {
+    const pr = d.prs[d.prs.length - 1];
+    const inDesk = pr && pr.key && pr.kind;
+    return `<div class="card review"><div class="ctitle" style="color:var(--blue)">${ICON.pr}<h3>${pr ? h(prShort(pr.url)) : "Pull request"} ${pr && pr.kind ? h((PR_KIND[pr.kind] || {}).label || "") : "is ready"}</h3></div><p class="why mono" style="font-size:12.5px">${h((pr && pr.line) || d.summary)}</p><div class="acts">${inDesk ? `<a class="btn" style="background:var(--blue);color:#0f1522;border:0;text-decoration:none;font-weight:600" href="#prs/${h(prPath(pr.key))}">Review and merge ${ICON.arrow}</a>` : ""}${pr ? `<a class="btn ghost" style="text-decoration:none" href="${h(pr.url)}" target="_blank" rel="noopener">GitHub ${ICON.ext}</a>` : ""}</div></div>`;
+  }
+  if (d.kind === "others") return `<div class="card done"><div class="ctitle" style="color:var(--dimmer)">${ICON.clock}<h3>Waiting on others</h3></div><p class="big">${linkify(d.summary)}</p></div>`;
+  if (d.kind === "waiting") {
+    const ws = d.watchers || [], stale = ws.filter((w) => w.stale).length;
+    const rows = ws.map((w) => {
+      const now = Date.now() / 1000;
+      const when = w.wake ? (w.wake > now ? "wakes " + clockLabel(w.wake) : "was due " + clockLabel(w.wake))
+        : w.expires ? (w.expires > now ? "expires " + clockLabel(w.expires) : "expired " + clockLabel(w.expires)) : "";
+      return `<li><div class="wh"><span class="wk${w.stale ? " stale" : ""}">${h(w.label)}</span><span>${h(w.text || "")}</span><span class="wm">${h(["armed " + ago(w.since) + " ago", when].filter(Boolean).join(" · "))}</span></div>
+        ${w.command && w.command !== w.text ? `<div class="wc">${h(w.command)}</div>` : ""}${w.cron ? `<div class="wc">${h(w.cron)}${w.recurring ? " (recurring)" : ""}</div>` : ""}${w.stale ? `<div class="ws">Looks stale: ${h(w.stale)}.</div>` : ""}</li>`;
+    }).join("");
+    return `<div class="card wait"><div class="ctitle" style="color:var(--violet)">${ICON.clock}<h3>${stale && stale === ws.length ? "Its watcher" + (ws.length > 1 ? "s look" : " looks") + " stale" : "Parked on " + (ws.length === 1 ? "a watcher" : ws.length + " watchers")}</h3><span class="tl">${d.open_in ? "open in " + h(d.open_in) : ""}</span></div>
+      <ul class="wlist">${rows}</ul>
+      <p class="note">${stale ? "What a stale watcher waits for is already over, so the session will not report back on its own: reply to it, or stop it there." : "The session wakes itself when a watcher fires; nothing to do unless it looks stale."}${d.ps_error ? " Process table unavailable: " + h(d.ps_error) + "." : ""}</p></div>`;
+  }
+  return `<div class="card done" style="flex-direction:row;align-items:center">${ICON.check}<p style="font-size:15px">${linkify(d.summary || d.outcome || "Finished.")}</p></div>`;
+}
+function prShort(url) { const m = /github\.com\/([^/]+)\/([^/]+)\/pull\/(\d+)/.exec(url || ""); return m ? m[2] + "#" + m[3] : url; }
+function outHtml(ev, orphan) {
+  // a tool's output, collapsed; `orphan`: its call is before the window shown, so the row says what answered
+  if (!ev.text) return "";
+  const lb = (ev.error ? "error" : "out") + (orphan ? " · an earlier call" : "");
+  return `<details class="out${ev.error ? " err" : ""}" data-key="out-${h(ev.id || ev.seq)}"><summary><span class="lb">${h(lb)}</span>${h(ev.text.split("\n")[0])}</summary><pre>${h(ev.text)}${ev.more ? "\n…" : ""}</pre></details>`;
+}
+function convoHtml() {
+  const shown = S.events.slice(-60);
+  // parallel tool calls answer in any order: each result is rendered under its own call (by tool use id),
+  // not where it arrived; a result whose call is outside the window is rendered where it arrived, labelled
+  const results = {};
+  for (const ev of shown) if (ev.type === "tool_result" && ev.id) results[ev.id] = ev;
+  const placed = new Set();
+  const rows = shown.map((ev) => {
+    if (ev.type === "you") return `<div class="you">${linkify(ev.text)}</div>`;
+    if (ev.type === "text" || ev.type === "stream") return `<div class="cl">${mdLite(ev.text)}</div>`;
+    if (ev.type === "tool") {
+      const r = ev.id && results[ev.id];
+      if (r) placed.add(r);
+      return `<div class="tool" title="${h(ev.text)}">${ev.desc ? `<b>${h(ev.tool)}</b> ${h(ev.desc)}<span class="in">${h(ev.text)}</span>` : `${h(ev.tool)} ${h(ev.text)}`}</div>` + (r ? outHtml(r) : "");
+    }
+    if (ev.type === "tool_result") return placed.has(ev) ? "" : outHtml(ev, true);
+    if (ev.type === "thinkstream" || ev.type === "thinking") {
+      const live = ev.type === "thinkstream";
+      const meta = [ev.tokens ? "~" + kTok(ev.tokens) + " tokens" : "", ev.secs >= 1 ? Math.round(ev.secs) + " s" : ""].filter(Boolean).join(" · ");
+      return `<div class="think${live ? " live" : ""}" title="Claude's thinking is not shown by the API; with long thinking the model adds its own short summary, shown here when it arrives"><span class="tk">${live ? "Thinking…" : "Thinking"}${meta ? " · " + h(meta) : ""}${ev.text ? " · summary" : ""}</span>${ev.text ? `<p>${linkify(ev.text)}</p>` : ""}</div>`;
+    }
+    if (ev.type === "permission") return `<div class="sys">Asked to use ${h(ev.tool)}: ${h(ev.text)}</div>`;
+    if (ev.type === "question") return `<div class="sys">Asked: ${h(ev.text)}</div>`;
+    if (ev.type === "resolved") return `<div class="sys">→ ${h(ev.decision)}</div>`;
+    if (ev.type === "error") return `<div class="sys" style="color:var(--red)">${h(ev.message)}</div>`;
+    if (ev.type === "result") return `<div class="tool">turn done${ev.cost ? " · $" + ev.cost.toFixed(3) : ""}</div>`;
+    return "";
+  }).join("");
+  return `<div style="display:flex;flex-direction:column;gap:10px"><h3 class="cap">From Worklog</h3><div class="convo" aria-live="polite">${rows}</div></div>`;
+}
+function replyHtml(d, run) {
+  const busy = run && ["working", "starting", "waiting"].includes(run.status);
+  let html = `<div class="reply"><label for="reply" class="cap">Reply to this session</label>`;
+  if (d.open_in && !(run && run.status !== "closed")) {
+    return html + `<div class="blocked"><p style="margin:0">Open in <b>${h(d.open_in)}</b>. Two processes can't write one transcript, so reply there, or fork it: a copy of the conversation continues here and the original is left alone.</p><textarea id="reply" data-sid="${h(d.sid)}" rows="3" placeholder="Reply on a fork…"></textarea>${d.sdk ? settingsHtml(d, run) : ""}<div class="rfoot"><span class="note">⌘↩ sends on a fork</span><button type="button" class="btn light" data-act="send" data-fork="1">Fork and send</button></div></div></div>`;
+  }
+  if (!d.sdk) return html + `<div class="blocked">Replying needs the optional claude-agent-sdk package: <code class="mono">.venv/bin/pip install claude-agent-sdk</code>, then start the desk with <code class="mono">./desk.sh</code>.</div></div>`;
+  if (d.resume_error) return html + `<div class="blocked">${h(d.resume_error)}</div></div>`;
+  html += `<textarea id="reply" data-sid="${h(d.sid)}" rows="3" placeholder="${h(PLACEHOLDER[d.kind] || "Reply…")}"></textarea>
+    ${settingsHtml(d, run)}<div class="rfoot"><span class="note">${busy ? "Working… send when it finishes; a change above applies to its next turn." : "⌘↩ to send"}${run && run.status === "idle" ? ` · <button type="button" class="linkbtn" data-act="release" style="min-height:0;padding:0">release to resume elsewhere</button>` : ""}${run && run.status !== "closed" && ((run.mcp_failed || []).length || (run.plugin_errors || []).length) ? ` · <span style="color:var(--amber2)" title="Reported by Claude Code when this reply started; details on the Setup screen">${(run.mcp_failed || []).length ? "MCP not connected: " + h(run.mcp_failed.slice(0, 3).join(", ")) + (run.mcp_failed.length > 3 ? " +" + (run.mcp_failed.length - 3) : "") : ""}${(run.plugin_errors || []).length ? (run.mcp_failed.length ? " · " : "") + "plugin failed: " + h(run.plugin_errors.slice(0, 2).join(", ")) : ""}</span>` : ""}</span>
+    <button type="button" class="btn light" data-act="send"${busy ? " disabled" : ""}>Send ${ICON.up}</button></div></div>`;
+  return html;
+}
+const MODE_SHORT = {default: "Ask each time", auto: "Auto", acceptEdits: "Edits only", bypassPermissions: "Never ask"};
+const MODE_WHAT = {default: "Claude asks before a tool call your settings do not already allow",
+  auto: "commands run without asking; questions still reach you. Whether Claude refuses a destructive or secret-sending one depends on the model",
+  acceptEdits: "edits run without asking; commands still ask",
+  bypassPermissions: "every tool call runs; only your deny rules in Claude Code's settings apply"};
+function modelLabelOf(d, id) { const c = (d.model_choices || []).find((x) => x.id === id); return c ? c.label : id; }
+function settingsHtml(d, run) {
+  // what replies from here run with: model, effort and approvals, each with a line saying what is in force
+  // now and when a change applies. A select shows the session's OWN choice (the default option names the
+  // desk default or Claude Code's setting), never the effective value, so changing one select never saves
+  // the inherited other as an override
+  const own = d.model || {}, dflt = d.model_default || {}, cc = d.claude_default || {};
+  const curModel = own.model || dflt.model || "", curEffort = own.effort || dflt.effort || "";
+  const running = run && run.status !== "closed", busy = running && ["working", "starting", "waiting"].includes(run.status);
+  const verb = busy ? "running on" : "ran on";
+  const pend = S.modelPending[d.sid] ? " disabled" : "";
+  const choices = (d.model_choices || []).slice();
+  for (const id of [own.model, dflt.model]) if (id && !choices.some((c) => c.id === id)) choices.push({id, label: id});
+  const cell = (cap, title, select, cls, text) => `<div class="rs" title="${h(title)}"><span class="cap">${cap}</span>${select}<span class="rsn${cls ? " " + cls : ""}">${text}</span></div>`;
+
+  // model: the CLI switches a connected run on its next turn; model_live is what is answering now
+  const dModel = dflt.model ? modelLabelOf(d, dflt.model) : cc.model ? modelLabelOf(d, cc.model) : "Claude Code's default";
+  const mopts = `<option value=""${own.model ? "" : " selected"}>Default · ${h(dModel)}</option>`
+    + choices.map((c) => `<option value="${h(c.id)}"${c.id === own.model ? " selected" : ""}>${h(c.label)}</option>`).join("");
+  const live = running && run.model_live ? run.model_live : "";
+  const differs = live && curModel.startsWith("claude-") && live.split("[")[0] !== curModel.split("[")[0];   // an alias can't be compared
+  let mcls = "", mst;
+  if (pend) mst = "saving…";
+  else if (running && run.model === null) { mcls = "warn"; mst = "live model unknown: the last switch did not answer in time; your next reply sends the choice again"; }
+  else if (differs) { mcls = "warn"; mst = `${verb} ${h(modelLabelOf(d, live))} · ${h(modelLabelOf(d, curModel))} from its next turn`; }
+  else if (live) { mcls = "live"; mst = `${verb} ${h(modelLabelOf(d, live))}`; }
+  else mst = own.model ? "this session's choice" : dflt.model ? "the desk's default ([desk] model)" : "Claude Code's setting: settings.json, or its built-in default";
+  const msel = `<select class="sel" data-act="model" aria-label="Model for replies"${pend}>${mopts}</select>`;
+
+  // effort: no live switch in the SDK, so a change waits for the next reply (agents.start replaces the idle client)
+  const dEffort = dflt.effort || cc.effort || "Claude Code's default";
+  const eopts = `<option value=""${own.effort ? "" : " selected"}>Default · ${h(dEffort)}</option>`
+    + (d.efforts || []).map((e) => `<option value="${h(e)}"${e === own.effort ? " selected" : ""}>${h(e)}</option>`).join("");
+  let ecls = "", est;
+  if (pend) est = "saving…";
+  else if (running && run.effort !== curEffort) { ecls = "warn"; est = `${verb} ${h(run.effort || "Claude Code's default")} · ${h(curEffort || "the default")} from your next reply`; }
+  else if (running) { ecls = "live"; est = `${verb} ${h(run.effort || "Claude Code's default")}`; }
+  else est = "applies when your next reply starts";
+  const esel = `<select class="sel" data-act="effort" aria-label="Effort for replies"${pend}>${eopts}</select>`;
+
+  // approvals: switched live; applies to the running reply's next tool call
+  const modes = d.perm_modes || {}, cur = d.perm || d.perm_default || "default";
+  const unknown = running && run.permission_mode === null;                         // a switch timed out: the live mode is not known
+  const pdiff = running && !unknown && run.permission_mode && run.permission_mode !== cur;
+  const pname = (m) => MODE_SHORT[m] || modes[m] || m;
+  const popts = Object.keys(modes).map((m) => `<option value="${h(m)}"${m === cur ? " selected" : ""}>${h(pname(m))}${m === d.perm_default && !d.perm ? " (default)" : ""}</option>`).join("");
+  let pcls = "", pst;
+  if (S.permPending[d.sid]) pst = "saving…";
+  else if (unknown) { pcls = "warn"; pst = "live mode unknown: the last switch did not answer in time; pick a mode again to send it once more"; }
+  else if (pdiff) { pcls = "warn"; pst = `the running reply has ${h(pname(run.permission_mode))} · ${h(pname(cur))} from its next tool call`; }
+  else pst = h(MODE_WHAT[cur] || modes[cur] || "");
+  const psel = `<select class="sel" data-act="perm-mode" aria-label="How tool calls are approved"${S.permPending[d.sid] ? " disabled" : ""}>${popts}</select>`;
+
+  return `<div class="runset">`
+    + cell("Model", "The model replies from here run with. Default is [desk] model, else the model in Claude Code's settings.json (or its built-in default). A switch applies to a running reply from its next turn.", msel, mcls, mst)
+    + cell("Effort", "How much reasoning effort replies run with: low, medium, high, xhigh or max. Default is [desk] effort, else Claude Code's settings.json effortLevel (per model when set). Applies when your next reply starts.", esel, ecls, est)
+    + cell("Approvals", "How Claude's tool calls are approved when you reply from here. Auto is Claude Code's auto mode: commands run without a prompt, whether a destructive or secret-sending one is refused depends on the model, and questions still reach you. Your deny rules in settings always apply.", psel, pcls, pst)
+    + `</div>`;
+}
+
+// In-page confirm/prompt: a WKWebView inside the desktop app shows no native ones.
+function ask(title, {message = "", input = null, ok = "OK"} = {}) {
+  const dlg = document.getElementById("askdlg"), f = document.getElementById("askform");
+  document.getElementById("askdlg-t").textContent = title;
+  document.getElementById("askmsg").textContent = message;
+  document.getElementById("askok").textContent = ok;
+  const field = document.getElementById("askfield");
+  field.hidden = input == null;
+  document.getElementById("asklabel").textContent = input || "";
+  f.value.value = ""; f.value.required = input != null;
+  return new Promise((resolve) => {
+    dlg.addEventListener("close", () => resolve(dlg.returnValue === "ok" ? (input == null ? true : f.value.value.trim()) : null), {once: true});
+    dlg.returnValue = ""; dlg.showModal();
+    if (input != null) f.value.focus();
+  });
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return; } catch (e) { /* fall back below */ }
+  const t = document.createElement("textarea"); t.value = text; t.style.position = "fixed"; t.style.opacity = "0";
+  document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
+}
+
+// ---------------------------------------------------------------- pull requests
+const PR_KIND = {
+  ready: {label: "Ready to merge", cls: "k-ready", group: "ready"},
+  changes: {label: "Changes requested", cls: "k-input", group: "changes"},
+  failing: {label: "Checks failing", cls: "k-fail", group: "changes"},
+  conflicts: {label: "Has conflicts", cls: "k-fail", group: "changes"},
+  behind: {label: "Behind base", cls: "k-input", group: "changes"},
+  running: {label: "Checks running", cls: "k-done", group: "waiting"},
+  review: {label: "Waiting for review", cls: "k-review", group: "waiting"},
+  draft: {label: "Draft", cls: "k-others", group: "draft"},
+  merged: {label: "Merged", cls: "k-done", group: "merged"},
+  closed: {label: "Closed", cls: "k-done", group: "merged"},
+  error: {label: "Couldn't read", cls: "k-fail", group: "waiting"},
+};
+const PR_FILTERS = [
+  {k: "open", label: "All open", dot: "var(--dimmer)"}, {k: "ready", label: "Ready to merge", dot: "var(--green)"},
+  {k: "changes", label: "Needs changes", dot: "var(--amber)"}, {k: "waiting", label: "Waiting", dot: "var(--blue)"},
+  {k: "draft", label: "Drafts", dot: "#8f877a"}, {k: "merged", label: "Merged this week", dot: "var(--gray)"},
+];
+const prPath = (key) => key.replace("#", "/");                     // owner/repo#12 -> owner/repo/12
+const keyFromPath = (p) => p.replace(/\/(\d+)$/, "#$1");
+function prGroup(p) { return (PR_KIND[p.kind] || {}).group || "waiting"; }
+function prVisible() {
+  return S.prs.filter((p) => S.prFilter === "open" ? prGroup(p) !== "merged" : prGroup(p) === S.prFilter);
+}
+async function loadPRs() {
+  try { const j = await api("/api/desk/prs"); S.prs = j.items; S.prsMeta = j; } catch (e) { S.prsMeta = {error: e.message}; }
+  if (S.view !== "prs") return;
+  if (!S.prSel) { const first = prVisible()[0]; if (first) { S.prSel = first.key; loadPR(); } }
+  renderPRSide(); renderPRList();
+}
+async function loadPR() {
+  if (!S.prSel) return;
+  const key = S.prSel;
+  try {
+    const d = await api("/api/desk/pr?key=" + encodeURIComponent(key));
+    if (d.key !== S.prSel) return;
+    if (!S.prDetail || S.prDetail.key !== d.key) {          // a new PR: pick its open threads by default
+      S.prPicked = {}; (d.threads || []).forEach((t) => { if (!t.resolved) S.prPicked[t.id] = true; });
+      S.prNote = S.keptPr && S.keptPr.key === d.key ? S.keptPr.note : ""; S.keptPr = null;
+    }
+    S.prDetail = d;
+  } catch (e) {
+    if (key !== S.prSel) return;                         // a PR no longer selected
+    S.prDetail = {error: e.message};
+  }
+  if (S.view === "prs") renderPRPanel();
+}
+function checksChip(c) {
+  if (!c.total) return {t: "No checks", cls: "k-done"};
+  if (c.failed) return {t: c.failed + (c.failed === 1 ? " check failing" : " checks failing"), cls: "k-fail"};
+  if (c.pending) return {t: "Checks running", cls: "k-done"};
+  return {t: c.passed + "/" + c.total + " checks passed", cls: "k-working"};
+}
+function reviewChip(r, draft) {
+  if (draft) return {t: "Draft", cls: "k-others"};
+  return {approved: {t: "Approved", cls: "k-review"}, changes: {t: "Changes requested", cls: "k-input"},
+          commented: {t: "Commented", cls: "k-done"}}[r] || {t: "Review required", cls: "k-done"};
+}
+function renderPRSide() {
+  const openN = S.items.filter((it) => it.scope === "open").length;
+  const counts = {}; S.prs.forEach((p) => { const g = prGroup(p); counts[g] = (counts[g] || 0) + 1; if (g !== "merged") counts.open = (counts.open || 0) + 1; });
+  const gh = S.prsMeta.github || {};
+  const err = S.prsMeta.error || gh.error;
+  let html = navHtml(openN) + `<div class="sect"><h2 class="cap">Show</h2><div>` + PR_FILTERS.map((f) =>
+    `<button type="button" class="sbtn" data-act="pr-filter" data-v="${f.k}" aria-pressed="${S.prFilter === f.k}"><span class="dot" style="background:${f.dot}" aria-hidden="true"></span><span class="grow">${f.label}</span><span class="ct">${counts[f.k] || 0}</span></button>`).join("") + `</div></div>`;
+  html += `<div class="usage"><div class="watch${err ? " err" : ""}" title="${h(err || "")}"><span class="p" aria-hidden="true"></span><span>${err ? "GitHub: " + h(err).slice(0, 70) : gh.checked ? "GitHub checked " + (ago(gh.checked) === "now" ? "just now" : ago(gh.checked) + " ago") : "Reading GitHub…"}${S.prsMeta.pending ? " · " + S.prsMeta.pending + " to read" : ""}</span></div></div>`;
+  document.getElementById("side").innerHTML = html;
+}
+function renderPRList() {
+  const vis = prVisible();
+  const openN = S.prs.filter((p) => prGroup(p) !== "merged").length, readyN = S.prs.filter((p) => p.kind === "ready").length;
+  let html = `<div class="head"><div><h1>Pull requests</h1><p style="color:var(--green)">${openN} open from your sessions · ${readyN} ready to merge</p></div></div>`;
+  if (!S.prs.length) html += `<div class="empty">${S.prsMeta.pending ? "Reading " + S.prsMeta.pending + " pull requests from GitHub…" : "No open pull requests from your sessions."}</div>`;
+  else if (!vis.length) html += `<div class="empty">Nothing here.</div>`;
+  html += `<div class="rows">` + vis.map((p) => {
+    const c = checksChip(p.checks), r = reviewChip(p.review, p.draft), k = PR_KIND[p.kind] || {};
+    const talk = p.open_threads ? p.open_threads + (p.open_threads === 1 ? " open comment" : " open comments") : (p.comments ? p.comments + " comments" : "No comments");
+    return `<button type="button" class="row" data-act="pr-select" data-v="${h(p.key)}" aria-pressed="${S.prSel === p.key}" style="gap:8px;padding:14px">
+      <span class="r1" style="font-family:var(--mono);font-size:11.5px;color:var(--dimmer)"><span>${h(p.repo)} #${p.n}</span><span>${h(ago(tsOf(p.merged_at || p.created)))}</span></span>
+      <span class="nm" style="font-family:var(--serif);font-size:22px;line-height:1.15">${h(p.title)}</span>
+      <span class="r4">${prGroup(p) === "merged" ? `<span class="state ${k.cls}">${h(k.label || p.kind)}</span>` : `<span class="state ${c.cls}" style="text-transform:none;letter-spacing:0">${h(c.t)}</span><span class="state ${r.cls}" style="text-transform:none;letter-spacing:0">${h(r.t)}</span><span>${h(talk)}</span>`}</span>
+      <span class="r3"><span style="flex:none;color:var(--dimmer)">${ICON.term}</span><span class="tx">${h(p.session.name || "a session")}</span></span>
+    </button>`;
+  }).join("") + `</div>`;
+  document.getElementById("list").innerHTML = html;
+}
+function focusKey(e) {
+  if (!e || !e.dataset) return "";
+  if (e.dataset.pick) return "[data-pick=\"" + e.dataset.pick + "\"]";
+  if (e.dataset.merge) return "[data-merge=\"" + e.dataset.merge + "\"]";
+  if (e.dataset.act) return "[data-act=\"" + e.dataset.act + "\"]" + (e.dataset.v ? "[data-v=\"" + e.dataset.v + "\"]" : "");
+  return "";
+}
+function renderPRPanel() {
+  const el = document.getElementById("panel"), d = S.prDetail;
+  const refocus = el.contains(document.activeElement) ? focusKey(document.activeElement) : "";
+  if (!d) { el.innerHTML = `<p class="placeholder">Pick a pull request.</p>`; applyFocus(false); return; }
+  if (d.error && !d.key) { el.innerHTML = `<p class="note err">${h(d.error)}</p>`; applyFocus(false); return; }   // no toggle: the list must show
+  const p = d.pull || {}, k = PR_KIND[d.kind] || {}, cd = d.checks_detail || {}, rv = d.reviews || {};
+  const isOpen = p.state === "open";
+  const note = document.getElementById("prnote"); if (note) S.prNote = note.value;
+  applyFocus();
+  let html = `<div class="phead"><div class="pmeta"><button type="button" class="iconbtn closepanel" data-act="close-panel" aria-label="Close">${ICON.x}</button><span class="state ${k.cls}">${h(k.label || d.kind)}</span><span class="t">${h(d.repo)} #${d.n} · opened ${h(ago(tsOf(p.created_at)))} ago${p.author ? " by " + h(p.author) : ""}</span>${focusBtn()}</div>
+    <h2>${h(d.title)}</h2>
+    <div class="where"><span class="tag"><span>${h(p.head_ref)} → ${h(p.base_ref)}</span></span><span class="tag"><span>+${p.additions || 0} −${p.deletions || 0} · ${p.changed_files || 0} files</span></span>
+      <a class="tag" style="text-decoration:none" href="${h(d.url)}" target="_blank" rel="noopener"><span>Open on GitHub</span>${ICON.ext}</a>
+      <button type="button" class="btn ghost sm" data-act="pr-refresh">Refresh</button></div>
+    ${d.session.sid ? `<p class="why" style="margin:0;font-size:13.5px">Opened by the session <a href="#s/${h(d.session.sid)}">${h(d.session.name || d.session.sid.slice(0, 8))}</a>${d.open_in ? ` · open in ${h(d.open_in)}` : ""}</p>` : ""}</div>`;
+  if (d.error) html += `<p class="note err">GitHub: ${h(d.error)}</p>`;
+  if (!d.kind || d.kind === "error") { el.innerHTML = html; return; }       // never read: nothing more to show
+  if (isOpen) {
+    const ck = checksChip(cd);
+    const ckSub = cd.failed ? "Failing: " + (cd.failed_names || []).slice(0, 3).join(", ") : cd.pending ? cd.pending + " still running" : (cd.names || []).slice(0, 3).join(", ") + ((cd.names || []).length > 3 ? ", and " + (cd.names.length - 3) + " more" : "");
+    const rvText = {approved: "Approved", changes: "Changes requested", commented: "Commented"}[rv.decision] || "Review required";
+    const rvSub = rv.decision === "approved" ? (rv.approved || []).join(", ") + " approved" : rv.decision === "changes" ? (rv.changes || []).join(", ") + " asked for changes" : (p.requested || []).length ? "Waiting on " + p.requested.join(", ") : "No reviews yet";
+    const ms = p.mergeable_state;
+    const mText = {clean: "No conflicts", has_hooks: "No conflicts", unstable: "Mergeable", blocked: "Blocked", behind: "Behind " + p.base_ref, dirty: "Has conflicts", draft: "Draft"}[ms] || "Checking";
+    const mSub = {clean: "Ready to merge into " + p.base_ref, unstable: "Some non-required checks fail", blocked: "Required reviews or checks are missing", behind: "Update the branch first", dirty: "Resolve the conflicts first"}[ms] || "GitHub is still working it out";
+    const col = (good, bad) => good ? "var(--green)" : bad ? "var(--red)" : "var(--amber2)";
+    html += `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px">
+      ${prCard("Checks", ck.t, ckSub, col(!cd.failed && !cd.pending, cd.failed))}
+      ${prCard("Review", rvText, rvSub, rv.decision === "approved" ? "var(--blue)" : rv.decision === "changes" ? "var(--amber2)" : "var(--dim)")}
+      ${prCard("Mergeable", mText, mSub, col(["clean", "has_hooks", "unstable"].includes(ms), ms === "dirty"))}</div>`;
+  } else {
+    html += `<div class="card done" style="flex-direction:row;align-items:center">${ICON.check}<p style="font-size:15px">${p.merged ? "Merged " + h(ago(tsOf(p.merged_at))) + " ago." : "Closed without merging."}</p></div>`;
+  }
+  const open = (d.threads || []).filter((t) => !t.resolved), resolved = (d.threads || []).filter((t) => t.resolved);
+  if (isOpen || open.length) {
+    const picked = open.filter((t) => S.prPicked[t.id]).length;
+    html += `<section aria-label="Review comments" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:baseline;gap:8px"><h3 class="cap">Review comments</h3><span class="mono" style="font-size:11px;color:var(--dimmer)">${open.length} open${resolved.length ? " · " + resolved.length + " resolved" : ""}</span></div>`;
+    if (!open.length) html += `<p class="note">No open review comments.</p>`;
+    for (const t of open) {
+      const ini = t.author.replace(/[^a-z]/ig, "").slice(0, 2).toUpperCase();
+      html += `<article class="org" style="gap:8px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#2e2a24;font-size:10.5px;font-weight:600">${h(ini)}</span><b>${h(t.author)}</b><span class="mono" style="font-size:11.5px;color:var(--dimmer)">${h(t.path)}${t.line ? ", line " + t.line : ""}${t.outdated ? " · outdated" : ""}</span><span class="mono" style="margin-left:auto;font-size:11px;color:var(--dimmer)">${h(ago(tsOf(t.at)))} ago</span></div>
+        <p style="margin:0;white-space:pre-wrap">${mdLite(t.body)}</p>${t.hunk ? `<pre class="cmd" style="font-size:12px;padding:8px 12px">${h(t.hunk)}</pre>` : ""}${(t.replies || []).length ? `<p class="note">${t.replies.length} repl${t.replies.length === 1 ? "y" : "ies"}</p>` : ""}
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);cursor:pointer"><input type="checkbox" data-pick="${h(t.id)}" ${S.prPicked[t.id] ? "checked" : ""} style="width:18px;height:18px;margin:0;accent-color:var(--amber)">Send to the session</label></article>`;
+    }
+    if (open.length) {
+      const blocked = !!d.open_in, label = picked === 0 ? "Select comments to send" : (blocked ? "Fork and send " : "Send ") + picked + (picked === 1 ? " comment" : " comments") + " to the session";
+      html += `<textarea id="prnote" rows="2" placeholder="Add a note for the session (optional)" style="width:100%;resize:vertical;padding:10px 12px;border:1px solid var(--line3);border-radius:8px;background:var(--sunk)"></textarea>
+        <div class="acts" style="align-items:center"><button type="button" class="btn" style="border-color:#6b5228;background:#211c14;color:var(--amber2);font-weight:600" data-act="pr-send"${picked && d.sdk && d.session.sid ? "" : " disabled"}>${ICON.term}<span>${h(label)}</span></button><button type="button" class="btn ghost sm" data-act="pr-copy"${picked ? "" : " disabled"}>Copy as prompt</button>
+        <span class="note" style="flex:1;min-width:200px">${blocked ? "The session is open in " + h(d.open_in) + ": the comments go to a fork of it, or copy the prompt and paste it there." : "Resumes the session with the selected comments as its next prompt."}</span></div>`;
+    }
+    html += `</section>`;
+  }
+  if (isOpen) {
+    const m = S.merge, labels = {squash: "Squash and merge", merge: "Create a merge commit", rebase: "Rebase and merge"};
+    html += `<section aria-label="Merge" class="card" style="border:1px solid #2f2a23;background:#1d1a15"><h3 class="cap">Merge</h3>
+      <div class="seg" role="group" aria-label="Merge method" style="margin:0;align-self:flex-start">${["squash", "merge", "rebase"].map((k) => `<button type="button" data-act="pr-method" data-v="${k}" aria-pressed="${m.method === k}" style="padding:8px 14px;font-size:12px">${{squash: "Squash", merge: "Merge commit", rebase: "Rebase"}[k]}</button>`).join("")}</div>
+      <label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-merge="del" ${m.del ? "checked" : ""} style="width:18px;height:18px;margin:0;accent-color:var(--amber)">Delete the branch after merging</label>
+      <label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-merge="auto" ${m.auto ? "checked" : ""} style="width:18px;height:18px;margin:0;accent-color:var(--amber)">Wait and merge once checks and reviews pass</label>
+      <p class="mono" style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--faint)">${ICON.lock}<span>Merges only if the head is still ${h((p.head_sha || "").slice(0, 7))}, the commit shown here</span></p>
+      ${!m.auto && ["blocked", "dirty", "behind", "draft"].includes(p.mergeable_state) ? `<p class="note warn">GitHub won't merge it yet (${h({blocked: "required reviews or checks are missing", dirty: "it has conflicts", behind: "the branch is behind " + p.base_ref, draft: "it is a draft"}[p.mergeable_state])}). Tick "wait and merge" to let it merge on its own once it can.</p>` : ""}
+      <div class="acts"><button type="button" class="btn primary" data-act="pr-merge"${p.auto_merge || (!m.auto && ["blocked", "dirty", "behind", "draft"].includes(p.mergeable_state)) ? " disabled" : ""}>${ICON.merge}<span>${p.auto_merge ? "Auto-merge is on" : m.auto ? "Turn on auto-merge" : labels[m.method]}</span></button></div></section>`;
+  }
+  const focused = document.activeElement && document.activeElement.id === "prnote";
+  el.innerHTML = html;
+  const nt = document.getElementById("prnote"); if (nt) { nt.value = S.prNote; if (focused) nt.focus(); }
+  if (refocus && !focused) { const f = el.querySelector(refocus); if (f) f.focus(); }
+}
+function prCard(cap, text, sub, color) {
+  return `<div class="org" style="gap:4px;padding:14px 16px"><span class="cap" style="font-size:10.5px">${h(cap)}</span><span style="font-weight:600;color:${color}">${h(text)}</span><span style="font-size:12.5px;color:var(--faint)">${h(sub)}</span></div>`;
+}
+function pickedIds() {
+  // only threads still open and on screen: one resolved since it was ticked is not sent
+  const open = new Set(((S.prDetail || {}).threads || []).filter((t) => !t.resolved).map((t) => t.id));
+  return Object.keys(S.prPicked).filter((id) => S.prPicked[id] && open.has(id));
+}
+function prSelect(key) {
+  if (S.prSel !== key) {
+    S.prSel = key; S.prDetail = null; S.prNote = ""; S.prPicked = {};
+    document.getElementById("panel").innerHTML = `<p class="placeholder">Loading…</p>`;   // the old note box goes now
+    applyFocus(false);                                  // no toggle while loading: the list shows until the detail renders
+  }
+  document.body.classList.add("panel-open");
+  history.replaceState(null, "", "#prs/" + prPath(key));
+  renderPRList(); loadPR();
+}
+// ---------------------------------------------------------------- digest
+const DG = {
+  needs: {color: "var(--amber)", stat: "need you", statColor: "var(--amber2)"},
+  prs: {color: "var(--blue)", stat: "PRs moved", statColor: "var(--blue)"},
+  done: {color: "var(--gray)", stat: "finished", statColor: "var(--gray)"},
+  failed: {color: "var(--red)", stat: "failed", statColor: "var(--red)"},
+  heads: {color: "var(--amber2)", stat: "heads up", statColor: "var(--amber2)"},
+};
+function clock(d) { let hh = d.getHours(); const ap = hh < 12 ? "am" : "pm"; hh = hh % 12 || 12; return hh + ":" + String(d.getMinutes()).padStart(2, "0") + ap; }
+function whenLabel(t) {
+  if (!t) return "";
+  const d = new Date(t * 1000), now = new Date();
+  const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(now) - day(d)) / 86400000);
+  if (diff === 0) return clock(d);
+  if (diff === 1) return "yesterday " + clock(d);
+  if (diff > 1 && diff < 7) return d.toLocaleDateString(undefined, {weekday: "short"}) + " " + clock(d);
+  return d.toLocaleDateString(undefined, {month: "short", day: "numeric"});
+}
+function agoLabel(t) { const a = ago(t); return !t ? "" : a === "now" ? "just now" : a + " ago"; }
+function dayPart(d) { const hh = d.getHours(); return d.toLocaleDateString(undefined, {weekday: "long"}) + " " + (hh < 12 ? "morning" : hh < 17 ? "afternoon" : "evening"); }
+function rangeText(d) { return d.range === "day" ? "the last 24 hours" : d.range === "week" ? "this week" : "since " + whenLabel(d.since); }
+async function loadDigest() {
+  try { S.digest = await api("/api/desk/digest?range=" + S.dgRange); S.digestError = ""; } catch (e) { S.digestError = e.message; }
+  if (S.view !== "digest") return;
+  renderDigestSide(); renderDigest();
+  clearTimeout(loadDigest.soon);                  // right after a start the sessions are still being read
+  if (S.digest && S.digest.scanning) loadDigest.soon = setTimeout(loadDigest, 2000);
+}
+function renderDigestSide() {
+  const openN = S.items.filter((it) => it.scope === "open").length;
+  const d = S.digest;
+  const subs = {away: d ? whenLabel((d.ranges.find((r) => r.key === "away") || {}).since) : "", day: "", week: "from Mon"};
+  let html = navHtml(openN) + `<div class="sect"><h2 class="cap">Digest covers</h2><div>` +
+    [["away", "Since you left"], ["day", "Last 24 hours"], ["week", "This week"]].map(([k, label]) =>
+      `<button type="button" class="rangebtn" data-act="dg-range" data-v="${k}" aria-pressed="${S.dgRange === k}"><span>${label}</span><span>${h(subs[k])}</span></button>`).join("") + `</div></div>`;
+  html += usageHtml(openN);
+  document.getElementById("side").innerHTML = html;
+}
+function dgItem(it) {
+  const ext = it.external ? ' target="_blank" rel="noopener"' : "";
+  let when = whenLabel(it.at);
+  if (it.resets_at) when += " · resets " + whenLabel(it.resets_at);
+  const chip = it.state && it.sec !== "needs" ? `<span class="state k-${h(it.kind || "done")}">${h(it.state)}</span>` : "";
+  const extras = (it.extras || []).map((x) => x.href
+    ? `<a class="btn sm ex" href="${h(x.href)}">${h(x.label)}</a>`
+    : `<button type="button" class="btn sm ex" data-act="${h(x.act)}" data-v="${h(x.v)}">${h(x.label)}</button>`).join("");
+  return `<article class="dgi ${h(it.sec)}">
+    <div class="body">
+      <div class="t"><h3>${h(it.title)}</h3><span class="when">${h(when)}</span></div>
+      ${it.sub || chip ? `<div class="meta">${chip}${it.sub ? `<span>${h(it.sub)}</span>` : ""}</div>` : ""}
+      ${it.body ? `<p>${linkify(it.body)}</p>` : ""}
+      ${it.quote ? `<blockquote>${linkify(it.quote)}</blockquote>` : ""}
+      ${it.cta || extras ? `<div class="acts">${it.cta && it.href ? `<a class="btn sm cta" href="${h(it.href)}"${ext}>${h(it.cta)} ${it.external ? ICON.ext : ICON.arrow}</a>` : ""}${extras}</div>` : ""}
+    </div>
+    <button type="button" class="seen" data-act="dg-seen" data-v="${h(it.key)}" aria-label="Mark “${h(it.title)}” as seen" title="Mark as seen">${ICON.check}</button>
+  </article>`;
+}
+function jobLabel(j) {
+  if (j.error) return {cls: "err", t: j.name + " · failing", title: j.error};
+  if (j.note === "off") return {cls: "off", t: j.name + " · off", title: ""};
+  if (j.note && j.name !== "Summaries") return {cls: "", t: j.name + " · " + j.note, title: ""};
+  if (!j.ok_at) return {cls: "off", t: j.name + " · not yet", title: ""};
+  const old = Date.now() / 1000 - j.ok_at > 3600;
+  let t = j.name + " · " + (old ? whenLabel(j.ok_at) : agoLabel(j.ok_at));
+  if (j.next_at) { const n = j.next_at - Date.now() / 1000; if (n > 0) t += " (next check in " + (n < 60 ? "<1m" : Math.round(n / 60) + "m") + ")"; }
+  if (j.queued) t += " · " + j.queued + " queued";
+  return {cls: "", t, title: ""};
+}
+function renderDigest() {
+  const el = document.getElementById("list"), d = S.digest;
+  if (!d) { el.innerHTML = `<div class="dg"><p class="placeholder">${S.digestError ? "The digest could not be read: " + h(S.digestError) : "Reading what changed…"}</p></div>`; return; }
+  const n = d.total, rt = rangeText(d);
+  let html = `<div class="dg"><header>
+    <div class="top"><div><h1>${h(dayPart(new Date(d.now * 1000)))}</h1>
+      <p class="sub">${h(rt)} · ${n === 1 ? "1 thing" : n + " things"} to look at${d.seen_hidden ? " · " + d.seen_hidden + " seen" : ""}${d.scanning ? " · still reading sessions…" : ""}</p></div>
+      <button type="button" class="btn" data-act="dg-all"${n ? "" : " disabled"}>Mark all as seen</button></div>
+    <p class="say">${h(d.sentence)}</p></header>
+    <div class="stats">` + ["needs", "prs", "done", "failed", "heads"].map((k) => {
+      const c = d.counts[k] || 0, col = k === "failed" && !c ? "var(--green)" : DG[k].statColor;
+      return `<button type="button" class="stat" data-act="dg-jump" data-v="${k}"${c ? "" : " disabled"}><b style="color:${col}">${c}</b><span>${DG[k].stat}</span></button>`;
+    }).join("") + `</div>`;
+  if (!n) html += `<div class="empty"><span>You've seen everything from ${h(rt)}. The digest refills as sessions and PRs change.</span></div>`;
+  for (const sec of d.sections) {
+    if (!sec.items.length) continue;
+    html += `<section id="dg-${sec.key}" aria-label="${h(sec.title)}"><div class="sh"><i style="background:${DG[sec.key].color}" aria-hidden="true"></i><h2>${h(sec.title)}</h2><span>${sec.items.length}</span></div>` +
+      sec.items.map(dgItem).join("") + `</section>`;
+  }
+  html += `<section class="bg" aria-label="Background jobs"><h2 class="cap">Background</h2><div>` + (d.jobs || []).map((j) => {
+    const l = jobLabel(j); return `<span class="${l.cls}" title="${h(l.title)}">${h(l.t)}</span>`;
+  }).join("") + `</div></section></div>`;
+  const y = el.scrollTop;
+  el.innerHTML = html;
+  el.scrollTop = y;
+}
+const SEEN_BATCH = 500;                            // log.SEEN_MAX: the server takes at most this many at once
+async function markSeen(keys) {
+  if (!keys.length) return;
+  for (let i = 0; i < keys.length; i += SEEN_BATCH) await api("/api/desk/seen", {keys: keys.slice(i, i + SEEN_BATCH)});
+  if (S.digest) {                                     // at once, before the next read
+    for (const sec of S.digest.sections) sec.items = sec.items.filter((it) => !keys.includes(it.key));
+    S.digest.total = S.digest.sections.reduce((a, sec) => a + sec.items.length, 0);
+    for (const sec of S.digest.sections) S.digest.counts[sec.key] = sec.items.length;
+    S.digest.seen_hidden = (S.digest.seen_hidden || 0) + keys.length;
+    renderDigest();
+  }
+  loadDigest(); loadList();
+}
+let hereAt = 0;
+function pingHere(force) {                         // the desk has your attention: visits for "Since you left"
+  if (document.visibilityState !== "visible" || !document.hasFocus()) return Promise.resolve();
+  if (!force && Date.now() - hereAt < 20000) return Promise.resolve();
+  hereAt = Date.now();
+  return api("/api/desk/here", {}).catch(() => {});
+}
+window.addEventListener("focus", () => pingHere(true));
+setInterval(pingHere, 20000);
+
+// ---------------------------------------------------------------- issues
+async function loadIssues() {
+  try {
+    S.issues = await api("/api/desk/issues"); S.issuesError = "";
+    for (const k of Object.keys(S.isApplied)) {         // a fix the server lists again has recurred
+      const [ref, st] = k.split("|");
+      if (S.issues.fixes.some((f) => f.ref === ref && f.action && f.action.status === st)) delete S.isApplied[k];
+    }
+  } catch (e) { S.issuesError = e.message; }
+  if (S.view !== "issues") return;
+  renderIssuesSide(); renderIssues();
+  clearTimeout(loadIssues.soon);
+  const starting = S.issues && S.issues.picks.some((p) => p.run && !p.run.sid && p.run.status !== "error");
+  if (S.issues && (S.issues.running || starting)) loadIssues.soon = setTimeout(loadIssues, 3000);
+}
+function renderIssuesSide() {
+  const openN = S.items.filter((it) => it.scope === "open").length, d = S.issues;
+  let html = navHtml(openN);
+  if (d && d.themes.length) {
+    html += `<div class="sect"><h2 class="cap">Themes</h2><div>` + d.themes.map((t) =>
+      `<a class="sbtn" href="#theme-${h(t.key)}" data-act="is-jump" data-v="${h(t.key)}"><span class="grow">${h(t.title)}</span><span class="ct">${t.rows.length}</span></a>`).join("") + `</div></div>`;
+  }
+  html += usageHtml(openN);
+  document.getElementById("side").innerHTML = html;
+}
+const STATUS_CLS = (s) => ({"In Progress": "inprogress", "Todo": "todo", "Backlog": "backlog", "Blocked": "blocked", "Open": "todo", "not on the project": "noboard", "no status": "noboard"}[s] || "other");
+function stChip(s) { return `<span class="st ${STATUS_CLS(s)}">${h(s)}</span>`; }
+function isRows(t) {
+  const q = S.isQ.trim().toLowerCase();
+  return t.rows.filter((r) => !(S.isHide && r.waiting) && (!q || (r.short + " " + r.title + " " + (r.session ? r.session.text : "") + " " + r.next + " " + t.title).toLowerCase().includes(q)));
+}
+function pickHtml(p) {
+  const run = p.run, startBtn = `<button type="button" class="btn sm primary" data-act="is-start" data-v="${h(p.ref)}">Start session</button>`;
+  let act;
+  if (p.session) act = `<a class="btn sm" href="#s/${h(p.session.sid)}">Continue in “${h(p.session.title)}” ${ICON.arrow}</a>`;
+  else if (run && run.sid) act = `<span class="mono" style="font-size:12px;color:var(--green)">Session started with <code>${h(p.command)}</code></span> <a class="btn sm ghost" href="#s/${h(run.sid)}">Open in Sessions ${ICON.arrow}</a>`;
+  else if (run && run.status === "error") act = `<span class="mono" style="font-size:12px;color:var(--red)">The session did not start: ${h(run.error || "error")}</span> ${startBtn}`;
+  else if (run || S.isPending[p.ref]) act = `<code>${h(p.command)}</code><button type="button" class="btn sm primary" disabled>Starting…</button>`;
+  else act = `<code>${h(p.command)}</code>${startBtn}`;
+  return `<article class="pick"><div class="num" aria-hidden="true">${p.n}</div><div style="min-width:0;display:flex;flex-direction:column;gap:3px">
+    <span class="ref">${h(p.ref)}</span><h3><a href="${h(p.url)}" target="_blank" rel="noopener">${h(p.title)}</a></h3>
+    <div class="sigs">${p.signals.map((s) => `<span class="sig ${s.kind}">${h(s.text)}</span>`).join("")}</div>
+    <p>${h(p.reason)}</p><div class="acts">${act}</div></div></article>`;
+}
+function renderIssues() {
+  if (S.view !== "issues") return;                    // a late start poll must not paint over another view
+  const el = document.getElementById("list"), d = S.issues;
+  if (!d) { el.innerHTML = `<div class="dg is"><p class="placeholder">${S.issuesError ? h(S.issuesError) : "Reading your issues…"}</p></div>`; return; }
+  const chk = d.checked ? agoLabel(d.checked) : "never";
+  const pk = d.picks_at ? agoLabel(d.picks_at) : "not yet";
+  let html = `<div class="dg is"><header><div class="top"><div><h1>My issues</h1>
+    <p class="sub">${d.picks.length} suggested · ${d.fixes.length} project changes · ${d.dupes.length === 1 ? "1 issue" : d.dupes.length + " issues"} with two sessions</p>
+    <p class="say" style="font-size:13px">Issues assigned to you on GitHub${d.project ? " · project " + h(d.project) : ""} · read-only except the fixes you apply · checked ${h(chk)} · picks by Claude ${h(pk)}${d.picks_cost ? " ($" + d.picks_cost.toFixed(2) + ")" : ""}${d.running ? " · <b>" + h(d.step || "working") + "…</b>" : ""}</p></div>
+    <button type="button" class="btn" data-act="is-refresh"${d.running ? " disabled" : ""}>Refresh</button></div>`;
+  if (d.error) html += `<p class="say" style="color:var(--red)">${h(d.error)}</p>`;
+  if (d.picks_error) html += `<p class="say" style="color:var(--amber2)">The picks failed: ${h(d.picks_error)}</p>`;
+  (d.warnings || []).forEach((w) => { html += `<p class="say" style="color:var(--amber2)">${h(w)}</p>`; });
+  html += `<div class="counts"><span class="cnt"><b>${d.counts.total}</b> open</span>` + d.counts.by_status.map((c) => `<span class="cnt">${h(c.label)} <b>${c.count}</b></span>`).join("") + `</div></header>`;
+  if (d.picks.length) html += `<section><div class="sh"><i style="background:var(--amber)" aria-hidden="true"></i><h2>Suggested next</h2><span>${d.picks.length}</span></div>` + d.picks.map(pickHtml).join("") + `</section>`;
+  if (d.dupes.length) {
+    html += `<section><div class="sh"><i style="background:var(--amber2)" aria-hidden="true"></i><h2>Issues with more than one session</h2><span>${d.dupes.length}</span></div>` + d.dupes.map((x) => {
+      const older = x.sessions.slice(1).filter((s) => !s.done).map((s) => s.sid);
+      return `<div class="dupe"><div><span class="ref mono" style="font-size:11.5px;color:var(--dimmer)">${h(x.ref)}</span> <a href="${h(x.url)}" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none">${h(x.title)}</a></div>
+        <div class="ss">` + x.sessions.map((s, i) => `<div><span class="k">${i ? "Older" : "Keep"}</span><a href="#s/${h(s.sid)}">${h(s.title)}</a> <span class="mono" style="font-size:11px;color:var(--dimmer)">${h(s.age)}</span>${s.done ? ` <span class="mono" style="font-size:11px;color:var(--green)">marked done</span>` : ""}</div>`).join("") + `</div>
+        <p style="margin:0;font-size:13px;color:var(--dim)">The newest has the latest progress. Two sessions on one issue repeat each other's work.</p>
+        ${older.length ? `<div><button type="button" class="btn sm" data-act="is-older-done" data-v="${h(older.join(","))}">Mark the older ${older.length === 1 ? "one" : "ones"} done</button></div>` : ""}</div>`;
+    }).join("") + `</section>`;
+  }
+  if (d.fixes.length) {
+    html += `<section><div class="sh"><i style="background:var(--gray)" aria-hidden="true"></i><h2>Project changes</h2><span>suggestions · nothing changes until you click</span></div>` + d.fixes.map((f) => {
+      const done = S.isApplied[f.ref + "|" + (f.action ? f.action.status : "")];
+      return `<div class="fixrow"><div><div class="t"><span>${h(f.short)}</span>${h(f.title)}</div><p>${h(f.fix)}</p></div>
+        ${f.action ? (done ? `<span class="ok">Set to ${h(f.action.status)}</span>` : `<button type="button" class="btn sm" data-act="is-fix" data-v="${h(f.ref)}" data-status="${h(f.action.status)}"${d.fixture ? ' title="demo: nothing is written"' : ""}>${h(f.action.label)}</button>`) : ""}</div>`;
+    }).join("") + `</section>`;
+  }
+  const kindLabel = (t) => t.kind === "epic" ? "epic · " + (t.ref || "") : t.kind === "repo" ? "repository" : "";
+  html += `<section><div class="sh"><i style="background:var(--blue)" aria-hidden="true"></i><h2>Themes</h2><span>${d.counts.total}</span></div>
+    <div class="tools"><input id="isq" type="search" placeholder="Filter issues" value="${h(S.isQ)}" aria-label="Filter issues"><button type="button" class="btn sm" data-act="is-hide" aria-pressed="${S.isHide}">Hide blocked and parked</button></div>`;
+  let shown = 0;
+  for (const t of d.themes) {
+    const rows = isRows(t); if (!rows.length) continue; shown++;
+    const open = !S.isCollapsed[t.key];
+    html += `<div class="theme" id="theme-${h(t.key)}"><button type="button" class="th" data-act="is-collapse" data-v="${h(t.key)}" aria-expanded="${open}"><b>${h(t.title)}</b><span>${h(kindLabel(t))}</span><span>${rows.length} open</span><span class="chev">${ICON.chevron}</span></button>`;
+    if (open) html += `<div class="wrap"><table><thead><tr><th>Issue</th><th>Title</th><th>Status</th><th>Session</th><th>Due</th><th>Blocks</th><th>Updated</th><th>Next step</th></tr></thead><tbody>` + rows.map((r) =>
+      `<tr${r.waiting ? ' class="wait"' : ""}><td class="ref"><a href="${h(r.url)}" target="_blank" rel="noopener">${h(r.short)}</a></td>
+       <td class="ttl"${r.via && !r.head ? ' style="padding-left:24px"' : ""}><a href="${h(r.url)}" target="_blank" rel="noopener">${h(r.title)}</a>${r.epic ? '<span class="epic">EPIC</span>' : ""}</td>
+       <td>${stChip(r.status)}</td>
+       <td class="sess">${r.session ? `<a href="#s/${h(r.session.sid)}" class="${r.session.warn ? "warn" : r.session.weak ? "weak" : ""}">${h(r.session.text)}</a>` : ""}</td>
+       <td class="mono" style="color:${r.overdue ? "var(--red)" : r.soon ? "var(--amber2)" : "var(--dim)"}">${h(r.target)}${r.overdue ? " · overdue" : ""}</td>
+       <td class="mono">${r.blocks || ""}</td>
+       <td class="mono" style="color:${r.stale ? "var(--amber2)" : "var(--dimmer)"}">${r.updated_days === 0 ? "today" : r.updated_days + "d"}</td>
+       <td class="next">${h(r.next)}</td></tr>`).join("") + `</tbody></table></div>`;
+    html += `</div>`;
+  }
+  if (!shown) html += `<div class="empty"><span>No issues match.</span></div>`;
+  html += `</section></div>`;
+  const y = el.scrollTop, had = document.activeElement && document.activeElement.id === "isq";
+  const pos = had ? document.activeElement.selectionStart : 0;
+  el.innerHTML = html; el.scrollTop = y;
+  if (had) { const q = document.getElementById("isq"); q.focus(); q.setSelectionRange(pos, pos); }
+}
+
+// ---------------------------------------------------------------- disk
+function gb(n) { n = n || 0; return n >= 1e12 ? (n / 1e12).toFixed(2) + " TB" : n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : n >= 1e6 ? Math.round(n / 1e6) + " MB" : Math.round(n / 1e3) + " KB"; }
+async function loadDisk() {
+  try {
+    const d = await api("/api/desk/disk");
+    if (S.disk && d.measured !== S.disk.measured) { S.dkDone = {}; S.dkConfirm = ""; }   // a new measurement: offer again
+    S.disk = d; S.diskError = "";
+  } catch (e) { S.diskError = e.message; }
+  if (S.view !== "disk") return;
+  renderDiskSide(); renderDisk();
+  clearTimeout(loadDisk.soon);
+  if (S.disk && S.disk.running) loadDisk.soon = setTimeout(loadDisk, 3000);
+}
+function setupBadge() {
+  const s = S.meta.setup || {};
+  if (s.failed && s.failed.length) return s.failed.length + " failed";
+  return s.total ? s.total + " MCP" : "";
+}
+async function loadSetup() {
+  if (S.view !== "setup") return;
+  let d = null, err = "";
+  try { d = await api("/api/desk/setup"); } catch (e) { err = e.message; }
+  if (S.view !== "setup") return;                 // you went elsewhere meanwhile: leave that screen's sidebar alone
+  if (d) { S.setup = d; S.setupError = ""; } else S.setupError = err;
+  renderSetupSide(); renderSetup();
+  clearTimeout(loadSetup.soon);                   // quick while a check runs; otherwise the desk's own schedule may have refreshed the cache
+  loadSetup.soon = setTimeout(loadSetup, S.setup && S.setup.running ? 2500 : 60000);
+}
+function renderSetupSide() {
+  const openN = S.items.filter((it) => it.scope === "open").length, d = S.setup, c = d ? d.mcp_counts : null;
+  let html = navHtml(openN);
+  html += `<div class="sect"><h2 class="cap">MCP servers</h2><p class="forecast" style="padding:0 12px;margin:0">${c ? `${c.connected} connected · ${c.auth} need authentication · <b${c.failed ? ' style="color:var(--red)"' : ""}>${c.failed} failed</b>${c.pending ? ` · ${c.pending} pending approval` : ""}${c.unchecked ? ` · ${c.unchecked} not checked` : ""}` : "Not checked yet"}</p></div>`;
+  html += `<div class="sect"><h2 class="cap">Checked</h2><p class="forecast" style="padding:0 12px;margin:0">\`claude mcp list\` and a fetch of the skills repo every ${d ? d.check_minutes : 30} min (<span class="mono">[setup] check_minutes</span>) and on Refresh. A server that fails is a heads-up in the Digest. Nothing here installs, removes or signs in: that is <span class="mono">claude mcp</span>, <span class="mono">/mcp</span> and <span class="mono">claude plugin</span>.</p></div>`;
+  html += usageHtml(openN);
+  document.getElementById("side").innerHTML = html;
+}
+const ST_DOT = {connected: "var(--green)", auth: "var(--amber2)", failed: "var(--red)", pending: "var(--amber2)", unchecked: "var(--dimmer)"};
+function renderSetup() {
+  if (S.view !== "setup") return;
+  const el = document.getElementById("list"), d = S.setup;
+  if (!d) { el.innerHTML = `<div class="dg dk setupv"><p class="placeholder">${S.setupError ? h(S.setupError) : "Reading the setup…"}</p></div>`; return; }
+  const c = d.mcp_counts || {};
+  let html = `<div class="dg dk setupv"><header><div class="top"><div><h1>Setup</h1>
+    <p class="sub">${c.total || 0} MCP servers · ${(d.skills || []).length} skills · ${(d.plugins || []).length} plugin${(d.plugins || []).length === 1 ? "" : "s"}</p>
+    <p class="say" style="font-size:13px">${d.measured ? "Checked " + h(agoLabel(d.measured)) : "Not checked yet"}${d.running ? " · <b>" + h(d.step || "checking") + "…</b>" : ""}${d.error ? " · <span style=\"color:var(--red)\">" + h(d.error) + "</span>" : ""}${d.partial ? " · <span style=\"color:var(--amber2)\">checked before every session was read; checking again soon</span>" : ""}${d.fixture ? " · demo data" : ""}</p></div>
+    <button type="button" class="btn" data-act="st-refresh"${d.running ? " disabled" : ""}>Refresh</button></div>
+    ${c.failed ? `<p class="say" style="color:var(--red)">${c.failed} server${c.failed === 1 ? "" : "s"} can't connect: a session that reaches for ${c.failed === 1 ? "it" : "one of them"} gets an error.</p>` : ""}</header>`;
+  // MCP servers
+  html += `<section class="dkc"><div class="hd"><b>MCP servers</b><span class="sz">${c.total || 0}</span><span class="src">${h((d.paths || {}).config || "")}${d.mcp_checked ? "" : " · health not checked"}</span></div>`;
+  html += (d.mcp || []).length ? `<div class="rows">` + d.mcp.map((s) => `<div class="row3"><span class="dot" style="background:${ST_DOT[s.status] || ST_DOT.unchecked}" title="${h(s.label)}"></span><span><b>${h(s.name)}</b>${s.spec ? `<span class="p" title="${h(s.spec)}">${h(s.spec.length > 70 ? s.spec.slice(0, 68) + "…" : s.spec)}</span>` : ""}</span><span class="n" title="${h(s.where.join(", "))}">${h(s.source)}${s.scope ? " · " + h(s.scope) : ""}</span><span class="s" style="color:${ST_DOT[s.status] || "var(--dim)"}">${h(s.detail || s.label)}</span></div>`).join("") + `</div>` : `<p class="say">No MCP servers found.</p>`;
+  html += `</section>`;
+  // skills
+  const bySource = {};
+  for (const s of d.skills || []) (bySource[s.source] = bySource[s.source] || []).push(s);
+  const r = d.skills_repo;
+  html += `<section class="dkc"><div class="hd"><b>Skills</b><span class="sz">${(d.skills || []).length}</span>${r ? `<span class="src">${h(r.path)} · ${h(r.branch)}${r.behind ? ` · <span style="color:var(--amber2)">${r.behind} behind origin</span>` : ""}${r.ahead ? ` · ${r.ahead} ahead` : ""}${r.dirty ? " · uncommitted changes" : ""}${r.last_commit ? " · last commit " + h(agoLabel(r.last_commit)) : ""}${r.counts_stale ? ` · <span style="color:var(--amber2)" title="${h(r.fetch_error || "")}">origin not reached: counts may be stale</span>` : ""}</span>` : ""}</div>`;
+  for (const src of Object.keys(bySource)) {
+    html += `<p class="cap" style="margin:4px 0 0">${h(src)} · ${bySource[src].length}</p><div class="rows">` + bySource[src].map((s) => `<div class="row3 sk"><span></span><span><b>${h(s.name)}</b><span class="p" title="${h(s.path)}">${h(s.dir !== s.name ? s.dir : "")}</span></span><span class="n desc" title="${h(s.description)}">${h(s.description)}</span><span class="s">${h(agoLabel(s.modified))}</span></div>`).join("") + `</div>`;
+  }
+  if (!(d.skills || []).length) html += `<p class="say">No skills found under ${h(((d.skills_dirs || [])[0] || {}).path || "~/.claude/skills")}.</p>`;
+  html += `</section>`;
+  // plugins
+  html += `<section class="dkc"><div class="hd"><b>Plugins</b><span class="sz">${(d.plugins || []).length}</span><span class="src">${(d.marketplaces || []).length} marketplace${(d.marketplaces || []).length === 1 ? "" : "s"}</span></div>`;
+  html += (d.plugins || []).length ? `<div class="rows">` + d.plugins.map((p) => `<div class="row3"><span class="dot" style="background:${p.enabled ? "var(--green)" : "var(--dimmer)"}" title="${p.enabled ? "enabled" : "disabled"}"></span><span><b>${h(p.name)}</b><span class="p">${h(p.marketplace)}${p.version ? " · " + h(p.version) : ""}${p.scope ? " · " + h(p.scope) : ""}${p.project ? " · " + h(p.project) : ""}</span></span><span class="n desc" title="${h(p.short_path)}">${h(p.description || p.short_path)}</span><span class="s">${p.enabled ? "enabled" : "disabled"}${p.has_skills ? " · skills" : ""}${p.has_mcp ? " · MCP" : ""}</span></div>`).join("") + `</div>` : `<p class="say">No plugins installed.</p>`;
+  if ((d.marketplaces || []).length) html += `<p class="cap" style="margin:4px 0 0">Marketplaces</p><div class="rows">` + d.marketplaces.map((m) => `<div class="row3"><span></span><span><b>${h(m.name)}</b><span class="p">${h(m.kind)}</span></span><span class="n">${h(m.source)}</span><span class="s">${m.updated ? "updated " + h(agoLabel(Date.parse(m.updated) / 1000)) : ""}</span></div>`).join("") + `</div>`;
+  if ((d.blocklist || []).length) html += `<p class="cap" style="margin:4px 0 0">Blocklist · ${d.blocklist.length}</p><div class="rows">` + d.blocklist.map((b) => `<div class="row3"><span class="dot" style="background:var(--red)"></span><span><b>${h(b.plugin)}</b></span><span class="n">${h(b.reason)}${b.text ? " · " + h(b.text) : ""}</span><span class="s">blocked</span></div>`).join("") + `</div>`;
+  html += `</section></div>`;
+  const y = el.scrollTop; el.innerHTML = html; el.scrollTop = y;
+}
+function renderDiskSide() {
+  const openN = S.items.filter((it) => it.scope === "open").length, d = S.disk;
+  let html = navHtml(openN);
+  html += `<div class="sect"><h2 class="cap">Alerts</h2><p class="forecast" style="padding:0 12px;margin:0">Heads up in the Digest below ${d ? d.low_pct : 10}% free (<span class="mono">[digest] disk_free_pct</span>).${d && d.low ? " <b style=\"color:var(--amber2)\">Low now.</b>" : ""}</p></div>`;
+  html += `<div class="sect"><h2 class="cap">Measured</h2><p class="forecast" style="padding:0 12px;margin:0">${d && d.free && d.free.path ? h(d.free.path.replace(/^\/Users\/[^/]+/, "~")) + " · " : ""}folders every ${d ? d.measure_minutes : 30} min; free space live.</p></div>`;
+  html += usageHtml(openN);
+  document.getElementById("side").innerHTML = html;
+}
+function dkAction(c, a) {
+  const done = S.dkDone[a.id], running = S.dkRunning === a.id, confirming = S.dkConfirm === a.id;
+  let right;
+  if (done) right = `<span class="g">Freed ${h(gb(done.freed))}</span>`;
+  else if (running) right = `<button type="button" class="btn sm" disabled>Running…</button>`;
+  else right = `<span class="g">about ${h(gb(a.gain))}</span> <button type="button" class="btn sm" data-act="dk-ask" data-v="${h(a.id)}"${S.dkRunning ? " disabled" : ""}${S.disk.fixture ? ' title="demo: nothing is removed"' : ""}>${h(a.button)}</button>`;
+  return `<div class="act"><div><div class="l">${h(a.label)}</div><code>${h(a.cmd)}</code></div><div style="display:flex;gap:8px;align-items:center">${right}</div>
+    ${confirming ? `<div class="cf"><span>${h(a.confirm)}</span>${a.plan && a.plan.length ? `<div class="out" style="max-height:14em">${a.plan.map(h).join("\n")}</div>` : ""}<button type="button" class="btn sm primary" data-act="dk-run" data-v="${h(a.id)}" data-plan="${h(a.plan_id)}">Run it</button><button type="button" class="btn sm ghost" data-act="dk-cancel">Cancel</button></div>` : ""}
+    ${done && done.output ? `<div class="out">${h(done.output)}</div>` : ""}</div>`;
+}
+function renderDisk() {
+  if (S.view !== "disk") return;
+  const el = document.getElementById("list"), d = S.disk;
+  if (!d) { el.innerHTML = `<div class="dg dk"><p class="placeholder">${S.diskError ? h(S.diskError) : "Reading the disk…"}</p></div>`; return; }
+  const f = d.free || {};
+  const subLine = f.error ? `<p class="sub" style="color:var(--red)">${h(f.path || "the disk")}: ${h(f.error)}</p>`
+    : `<p class="sub" style="color:${d.low ? "var(--amber2)" : "var(--green)"}">${h(gb(f.free))} free of ${h(gb(f.total))} · ${f.pct}% free</p>`;
+  let html = `<div class="dg dk"><header><div class="top"><div><h1>Disk</h1>
+    ${subLine}
+    <p class="say" style="font-size:13px">${d.measured ? "Measured " + h(agoLabel(d.measured)) : "Not measured yet"}${d.running ? " · <b>" + h(d.step || "measuring") + "…</b>" : ""}${d.error ? " · <span style=\"color:var(--red)\">" + h(d.error) + "</span>" : ""}</p></div>
+    <button type="button" class="btn" data-act="dk-measure"${d.running ? " disabled" : ""}>Measure now</button></div>
+    ${d.note ? `<p class="say">${h(d.note)}</p>` : ""}
+    ${d.low ? `<p class="say" style="color:var(--amber2)">Only ${f.pct}% free. The quickest wins are the cleanups marked below.</p>` : ""}</header>`;
+  if (d.segments.length) {
+    html += `<div class="bar" role="img" aria-label="Disk usage by category">` + d.segments.map((s) => `<span class="${s.free ? "free" : ""}" style="width:${Math.max(0, s.pct).toFixed(2)}%;background:${s.color}" title="${h(s.name)} ${h(gb(s.size))}"></span>`).join("") + `</div>
+      <div class="legend">` + d.segments.map((s) => `<span><i style="background:${s.color}${s.free ? ";box-shadow:inset 0 0 0 1px var(--line4)" : ""}"></i>${h(s.name)} ${h(gb(s.size))}</span>`).join("") + `</div>`;
+  }
+  for (const c of d.categories) {
+    const rc = c.error ? `<span class="rc" style="color:var(--amber2)">${h(c.error)}</span>` : c.reclaim ? `<span class="rc" style="color:var(--green)">${h(gb(c.reclaim))} can be freed</span>` : `<span class="rc" style="color:var(--dimmer)">${c.actions.length ? "nothing left to free here" : "review by hand"}</span>`;
+    html += `<section class="dkc"><div class="hd"><b>${h(c.title)}</b><span class="sz">${h(gb(c.size))}</span><span class="src">${h(c.source)}</span>${rc}</div>`;
+    if (c.warning) html += `<p style="margin:0;font-size:12px;color:var(--amber2)">Some folders could not be read: ${h(c.warning)}</p>`;
+    if (c.rows.length) html += `<div class="rows">` + c.rows.map((r) => `<div class="row2"><span>${h(r.name)}${r.path ? `<span class="p">${h(r.path)}</span>` : ""}</span><span class="s">${h(gb(r.size))}</span>${r.note ? `<span class="n">${h(r.note)}</span>` : ""}</div>`).join("") + `</div>`;
+    if (c.items && c.items.length) html += `<div><p class="cap" style="margin:0 0 6px">${h(c.items_title || "Largest items")}</p><div class="items">` + c.items.map((it) => `<div class="it"><span class="pa" title="${h(it.path)}">${h(it.path)}</span><span class="mono" style="font-size:11.5px">${h(gb(it.size))}</span><span class="tag ${h(it.tag.replace(" ", "-"))}">${h(it.tag)}</span>${it.meta ? `<span class="me">${h(it.meta)}</span>` : ""}</div>`).join("") + `</div></div>`;
+    if (c.more) html += `<p style="margin:0;font-size:12.5px;color:var(--dim)">${h(c.more)}${c.id === "claude" ? ` <a href="#sessions">Open Sessions</a>` : ""}</p>`;
+    html += c.actions.map((a) => dkAction(c, a)).join("") + `</section>`;
+  }
+  html += `</div>`;
+  const y = el.scrollTop; el.innerHTML = html; el.scrollTop = y;
+}
+
+function setView(v) {
+  saveDraft();
+  if (v !== "sessions") {           // a session's stream must not pull the page back to Sessions
+    if (evAbort) evAbort.abort();
+    S.run = null; S.events = [];    // loadDetail() reconnects to a live run on return
+  }
+  S.view = v; schedule();
+  document.querySelector(".app").classList.toggle("wide", v === "digest" || v === "issues" || v === "disk" || v === "setup");
+  applyFocus();
+  if (v === "digest") { document.body.classList.remove("panel-open"); renderDigestSide(); renderDigest(); loadDigest(); loadList(); return; }
+  if (v === "issues") { document.body.classList.remove("panel-open"); renderIssuesSide(); renderIssues(); loadIssues(); loadList(); return; }
+  if (v === "disk") { document.body.classList.remove("panel-open"); renderDiskSide(); renderDisk(); loadDisk(); loadList(); return; }
+  if (v === "setup") { document.body.classList.remove("panel-open"); renderSetupSide(); renderSetup(); loadSetup(); loadList(); return; }
+  clearTimeout(loadSetup.soon);
+  if (v === "prs") { renderPRSide(); renderPRList(); renderPRPanel(); loadPRs(); if (S.prSel) loadPR(); }
+  else { renderSide(); renderList(); renderPanel(); loadList(); loadDetail(); }
+}
+function route() {
+  S.landing = false;                                    // you went somewhere: don't move you later
+  const hsh = location.hash;
+  let m = /^#prs\/(.+)$/.exec(hsh);
+  if (m) {
+    const key = keyFromPath(decodeURIComponent(m[1]));
+    if (key !== S.prSel) { S.prSel = key; S.prDetail = null; S.prNote = ""; S.prPicked = {}; }
+    document.body.classList.add("panel-open");          // narrow windows hide the panel without it
+    return setView("prs");
+  }
+  if (hsh === "#prs") return setView("prs");
+  if (hsh === "#digest") return setView("digest");
+  if (hsh === "#issues") return setView("issues");
+  if (hsh === "#disk") return setView("disk");
+  if (hsh === "#setup") return setView("setup");
+  m = /^#s\/([0-9a-f-]{36})$/.exec(hsh);
+  if (m) {                                               // through select(): resets answers and the old stream
+    if (S.view !== "sessions") { saveDraft(); S.view = "sessions"; schedule(); document.querySelector(".app").classList.remove("wide"); renderSide(); renderList(); }
+    return select(m[1]);
+  }
+  if (S.view !== "sessions" || hsh === "#sessions") setView("sessions");
+}
+window.addEventListener("hashchange", route);
+
+// ---------------------------------------------------------------- actions
+function saveDraft() {
+  const ta = document.getElementById("reply");
+  if (ta && ta.dataset.sid) S.draft[ta.dataset.sid] = ta.value;
+}
+function select(sid, quiet, keepRun) {
+  if (S.selected !== sid) {
+    saveDraft();
+    S.selected = sid; S.detail = null; S.adding = false; S.answers = {};
+    if (!keepRun) { if (evAbort) evAbort.abort(); S.run = null; S.events = []; }
+    document.getElementById("panel").innerHTML = `<p class="placeholder">Loading…</p>`;   // the old reply box goes now
+    applyFocus(false);                                  // no toggle while loading: the list shows until the detail renders
+  }
+  if (!quiet) { document.body.classList.add("panel-open"); renderList(); }
+  history.replaceState(null, "", "#s/" + sid);
+  if (S.view !== "sessions") { S.view = "sessions"; schedule(); renderSide(); }
+  loadDetail();
+}
+async function act(name, el) {
+  const v = el.dataset.v, d = S.detail;
+  try {
+    switch (name) {
+      case "select": return select(v);
+      case "reload-page": keepDrafts(); location.reload(); return;
+      case "restart": {
+        if (!await ask("Restart the desk server?", {message: "It loads the code now on disk; this page reloads with it and keeps unsent replies. Other open desk and catalog pages keep working and can be reloaded later. Worklog terminal tabs disconnect: with tmux the shell keeps running and opening the tab again reattaches it; without tmux the shell ends. A reply that is working or waiting on you blocks the restart.", ok: "Restart"})) return;
+        const before = (S.meta.server || {}).started;
+        el.disabled = true;
+        await api("/api/desk/restart", {});
+        toast("Restarting the server…");
+        for (let i = 0; i < 60; i++) {
+          await new Promise((r) => setTimeout(r, 1000));
+          try {
+            const j = await (await fetch("/api/desk/sessions?q=")).json();
+            if (j.server && j.server.started !== before) { keepDrafts(); location.reload(); return; }
+          } catch (e) { /* not listening yet */ }
+        }
+        el.disabled = false;
+        toast("The server did not come back. Quit and reopen the app, or run ./desk.sh in the repo.", true);
+        return;
+      }
+      case "dg-range":
+        S.dgRange = v; try { localStorage.setItem("worklog-desk-digest-range", v); } catch (e) { /* storage off */ }
+        renderDigestSide(); return loadDigest();
+      case "dg-seen": return markSeen([v]);
+      case "dk-measure": await api("/api/desk/disk_measure", {}); toast("Measuring…"); return loadDisk();
+      case "st-refresh": { const j = await api("/api/desk/setup_refresh", {}); toast(j.started ? "Checking MCP servers and the skills repo…" : "A check is already running"); return loadSetup(); }
+      case "dk-ask": S.dkConfirm = v; renderDisk(); return;
+      case "dk-cancel": S.dkConfirm = ""; renderDisk(); return;
+      case "dk-run": {
+        S.dkConfirm = ""; S.dkRunning = v; renderDisk();
+        try { const j = await api("/api/desk/disk_action", {id: v, plan_id: Number(el.dataset.plan)}); S.dkDone[v] = j; toast("Freed " + gb(j.freed)); }
+        finally { S.dkRunning = ""; renderDisk(); loadDisk(); }
+        return;
+      }
+      case "is-refresh": await api("/api/desk/issues_refresh", {}); toast("Reading your issues…"); return loadIssues();
+      case "is-hide": S.isHide = !S.isHide; renderIssues(); return;
+      case "is-collapse": S.isCollapsed[v] = !S.isCollapsed[v]; renderIssues(); return;
+      case "is-jump": { S.isCollapsed[v] = false; renderIssues(); const t = document.getElementById("theme-" + v); if (t) t.scrollIntoView({behavior: "smooth", block: "start"}); return; }
+      case "is-start": {
+        const p = (S.issues.picks || []).find((x) => x.ref === v);
+        if (!await ask("Start a session on " + v + "?", {message: "A new session in " + (p ? p.cwd : "") + " whose first prompt is\n\n" + (p ? p.command : v), ok: "Start session"})) return;
+        el.disabled = true; S.isPending[v] = true; renderIssues();
+        try { await api("/api/desk/issue_start", {ref: v}); toast("Session started"); }
+        finally { delete S.isPending[v]; await loadIssues(); }   // the server tracks the run from here
+        return;
+      }
+      case "is-fix": {
+        const st = el.dataset.status;
+        if (!await ask("Set " + v + " to " + st + "?", {message: "Changes its status on the project. Nothing else changes.", ok: "Set to " + st})) return;
+        el.disabled = true;
+        await api("/api/desk/issue_fix", {ref: v, status: st});
+        S.isApplied[v + "|" + st] = true; toast("Set to " + st); return loadIssues();
+      }
+      case "is-older-done": {
+        const sids = v.split(",").filter(Boolean);
+        if (!await ask("Mark " + (sids.length === 1 ? "the older session" : sids.length + " older sessions") + " done?", {message: "They stay in the catalog, marked Done. The newest session keeps the issue.", ok: "Mark done"})) return;
+        for (const sid of sids) await api("/api/desk/done", {sid, done: true});
+        toast("Marked done"); return loadIssues();              // the server's done marks are the truth
+      }
+      case "dg-all": {
+        const keys = S.digest ? S.digest.sections.flatMap((sec) => sec.items.map((it) => it.key)) : [];
+        await markSeen(keys); toast(keys.length === 1 ? "Marked 1 item as seen" : "Marked " + keys.length + " items as seen"); return;
+      }
+      case "dg-jump": { const t = document.getElementById("dg-" + v); if (t) t.scrollIntoView({behavior: "smooth", block: "start"}); return; }
+      case "digest-done": await api("/api/desk/done", {sid: v, done: true}); toast("Marked done"); loadDigest(); loadList(); return;
+      case "pr-select": return prSelect(v);
+      case "pr-filter": S.prFilter = v; renderPRSide(); renderPRList(); return;
+      case "pr-method": S.merge.method = v; renderPRPanel(); return;
+      case "pr-refresh": await api("/api/desk/pr_refresh", {key: S.prSel}); await Promise.all([loadPRs(), loadPR()]); toast("Refreshed from GitHub"); return;
+      case "pr-copy": {
+        const j = await api("/api/desk/pr_prompt", {key: S.prSel, ids: pickedIds(), note: (document.getElementById("prnote") || {}).value || ""});
+        await copyText(j.prompt); toast("Prompt copied"); return;
+      }
+      case "pr-send": {
+        const d = S.prDetail, fork = !!d.open_in;
+        const j = await api("/api/desk/pr_send", {key: d.key, ids: pickedIds(), note: (document.getElementById("prnote") || {}).value || "", fork});
+        toast(fork ? "Sent to a fork of the session" : "Sent to the session");
+        S.prNote = "";
+        history.replaceState(null, "", "#s/" + j.sid);
+        S.view = "sessions"; schedule(); renderSide(); renderList();
+        select(j.sid);
+        startEvents(j.run.id);             // a fork's run moves the panel to the fork when it starts
+        return;
+      }
+      case "pr-merge": {
+        const d = S.prDetail, p = d.pull, m = S.merge;
+        const cmd = "gh pr merge " + d.n + " -R " + d.repo + " --" + m.method + " --match-head-commit " + p.head_sha.slice(0, 7) + "…" + (m.del ? " --delete-branch" : "") + (m.auto ? " --auto" : "");
+        if (!await ask(m.auto ? "Turn on auto-merge for #" + d.n + "?" : "Merge #" + d.n + "?", {message: d.title + "\n\n" + cmd, ok: m.auto ? "Turn on auto-merge" : "Merge"})) return;
+        const j = await api("/api/desk/pr_merge", {key: d.key, method: m.method, head_sha: p.head_sha, delete_branch: m.del, auto: m.auto});
+        toast(j.output || "Merged"); await Promise.all([loadPRs(), loadPR()]); return;
+      }
+      case "needs": S.needs = !S.needs; break;
+      case "waiting": S.waiting = !S.waiting; break;
+      case "group": S.group = S.group === v ? "" : v; break;
+      case "label": S.labels = S.labels.includes(v) ? S.labels.filter((x) => x !== v) : S.labels.concat([v]); break;
+      case "person": S.people = S.people.includes(v) ? S.people.filter((x) => x !== v) : S.people.concat([v]); break;
+      case "month": S.month = S.month === v ? "" : v; break;
+      case "scope": S.scope = v; break;
+      case "clear": Object.assign(S, {needs: false, waiting: false, group: "", labels: [], people: [], month: "", q: "", searching: ""}); loadList(); break;
+      case "unfilter": {
+        const k = el.dataset.k;
+        if (k === "label") S.labels = S.labels.filter((x) => x !== v); else if (k === "person") S.people = S.people.filter((x) => x !== v);
+        else if (k === "q") { S.q = ""; S.searching = ""; loadList(); } else S[k] = k === "needs" || k === "waiting" ? false : "";
+        break;
+      }
+      case "new-group": S.newGroup = true; renderSide(); document.querySelector('[data-form="newgroup"] input').focus(); return;
+      case "rename-group": S.renaming = v; renderSide(); document.querySelector('[data-form="rename"] input').select(); return;
+      case "delete-group":
+        if (!await ask("Delete " + v + "?", {message: "Its sessions become ungrouped. Nothing else changes.", ok: "Delete group"})) return;
+        await api("/api/desk/group_def", {action: "delete", name: v}); if (S.group === v) S.group = ""; await loadList(); return;
+      case "adding": S.adding = !S.adding; renderPanel(); if (S.adding) { const i = document.querySelector('[data-form="label"] input'); if (i) i.focus(); } return;
+      case "addlabel": await setLabels(d.labels.concat([v])); return;
+      case "unlabel": await setLabels(d.labels.filter((x) => x !== v)); return;
+      case "copy": await copyText(v); toast("Copied"); return;
+      case "done": case "undone": await api("/api/desk/done", {sid: d.sid, done: name === "done"}); await refresh(); return;
+      case "perm": {
+        const ta = document.getElementById("reply"), msg = ta ? ta.value.trim() : "";
+        await api("/api/desk/answer", {run: d.pending.run, req: d.pending.req, decision: v, message: v === "deny" ? msg : ""});
+        if (v === "deny" && ta) { ta.value = ""; S.draft[d.sid] = ""; }
+        await refresh(); return;
+      }
+      case "opt": {
+        const qi = +el.dataset.q, q = d.pending.questions[qi];
+        if (!(d.pending.run && S.run && d.pending.run === S.run.id)) { await sendReply(v); return; }
+        const cur = S.answers[qi] || [];
+        S.answers[qi] = q.multiSelect ? (cur.includes(v) ? cur.filter((x) => x !== v) : cur.concat([v])) : [v];
+        if (!q.multiSelect && d.pending.questions.length === 1) return act("send-answers", el);
+        renderPanel(); return;
+      }
+      case "send-answers": {
+        const answers = {};
+        d.pending.questions.forEach((q, qi) => { if ((S.answers[qi] || []).length) answers[q.question] = S.answers[qi].join(", "); });
+        const ta = document.getElementById("reply");
+        if (!Object.keys(answers).length && ta && ta.value.trim()) answers[d.pending.questions[0].question] = ta.value.trim();
+        if (!Object.keys(answers).length) { toast("Pick an option or type an answer", true); return; }
+        await api("/api/desk/answer", {run: d.pending.run, req: d.pending.req, decision: "answer", answers});
+        S.answers = {}; if (ta) { ta.value = ""; S.draft[d.sid] = ""; } await refresh(); return;
+      }
+      case "send": return sendReply(null, !!el.dataset.fork);
+      case "stop": await api("/api/desk/stop", {run: d.run.id}); toast("Stopping"); return;
+      case "release": await api("/api/desk/release", {run: d.run.id}); toast("Released: resume it anywhere"); await refresh(); return;
+      case "fresh": return openFresh();
+      case "new-session": return openNew();
+      case "close-panel": document.body.classList.remove("panel-open"); return;
+      case "focus": setFocus(!S.focus); return;
+      default: return;
+    }
+    renderSide(); renderList();
+  } catch (e) { toast(e.message, true); }
+}
+async function setLabels(labels) { await api("/api/desk/labels", {sid: S.detail.sid, labels}); S.adding = false; await refresh(); }
+async function refresh() { await Promise.all([loadList(), loadDetail()]); }
+async function sendReply(text, fork) {
+  const ta = document.getElementById("reply"), sid = S.detail.sid;
+  text = (text != null ? text : (ta ? ta.value : "")).trim();
+  if (!text) { toast("Type a reply first", true); return; }
+  try {
+    if (S.permPending[sid]) { try { await S.permPending[sid]; } catch (e) { /* refused: the saved choice was put back, the reply runs with it */ } }
+    if (S.modelPending[sid]) { try { await S.modelPending[sid]; } catch (e) { /* same */ } }
+    const j = await api("/api/desk/reply", {sid, text, fork: !!fork});
+    S.draft[sid] = "";
+    const cur = document.getElementById("reply");
+    if (cur && cur.dataset.sid === sid) cur.value = "";
+    if (fork) toast("Forked: the reply runs on a copy");
+    if (S.selected === sid) startEvents(j.run.id); else toast("Sent");
+    setTimeout(refresh, 600);
+  } catch (e) { toast(e.message, true); }
+}
+async function openNew() {
+  const dlg = document.getElementById("newdlg");
+  const j = await api("/api/desk/dirs");
+  document.getElementById("newcwd").innerHTML = j.dirs.map((x) => `<option value="${h(x.path)}">${h(x.short)}</option>`).join("");
+  document.getElementById("newgroup").innerHTML = [""].concat(S.groups).map((g) => `<option value="${h(g)}"${g === S.group ? " selected" : ""}>${h(g || "No group")}</option>`).join("");
+  dlg.showModal();
+}
+document.getElementById("newform").addEventListener("submit", async (ev) => {
+  const f = ev.target; if (ev.submitter && ev.submitter.value === "cancel") return;
+  ev.preventDefault();
+  const cwd = f.cwd2.value.trim() || f.cwd.value;
+  if (!cwd) { toast("Pick a directory or type a path", true); return; }
+  try {
+    const j = await api("/api/desk/new", {cwd, text: f.text.value, group: f.group.value});
+    document.getElementById("newdlg").close(); f.reset(); toast("Starting a new session");
+    saveDraft(); S.selected = ""; S.detail = null;
+    startEvents(j.run.id);                 // its "session" event moves the panel to the new session
+    renderPanel();
+  } catch (e) { toast(e.message, true); }
+});
+function openFresh() {
+  const d = S.detail, dlg = document.getElementById("freshdlg");
+  document.getElementById("freshwhy").textContent = d.health ? d.health.reasons.join("; ") + "." : "";
+  document.getElementById("freshcwd").textContent = d.cwd || d.start_cwd;
+  document.getElementById("freshstep").textContent = d.open_in ? "It is open in " + d.open_in + ", so the note is written on a fork; the original is left alone." : "";
+  document.getElementById("freshgo").disabled = false;
+  dlg.showModal();
+}
+document.getElementById("freshcancel").addEventListener("click", () => document.getElementById("freshdlg").close());
+document.getElementById("freshgo").addEventListener("click", async (ev) => {
+  ev.target.disabled = true;
+  const step = document.getElementById("freshstep");
+  try {
+    let job = await api("/api/desk/fresh", {sid: S.detail.sid});
+    while (job.state === "running") {
+      step.textContent = job.step + "…";
+      await new Promise((r) => setTimeout(r, 1500));
+      job = await api("/api/desk/job?id=" + job.id);
+    }
+    if (job.state === "error") { step.textContent = job.error; step.className = "note err"; ev.target.disabled = false; return; }
+    document.getElementById("freshdlg").close(); toast("New session started"); await loadList(); select(job.new_sid);
+  } catch (e) { step.textContent = e.message; step.className = "note err"; ev.target.disabled = false; }
+});
+
+// ---------------------------------------------------------------- wiring
+document.addEventListener("input", (ev) => {      // drafts survive a panel that re-renders without its box
+  const t = ev.target;
+  if (t.id === "isq") { S.isQ = t.value; clearTimeout(renderIssues.t); renderIssues.t = setTimeout(renderIssues, 120); }
+  S.landing = false;                              // you started typing: stay here
+  if (t.id === "reply" && t.dataset.sid) S.draft[t.dataset.sid] = t.value;
+  if (t.id === "prnote") S.prNote = t.value;
+});
+document.addEventListener("click", (ev) => {
+  S.landing = false;                              // you clicked something: stay here
+  const el = ev.target.closest("[data-act]");
+  if (el) { ev.preventDefault(); act(el.dataset.act, el); }
+});
+document.addEventListener("submit", async (ev) => {
+  const f = ev.target.closest("[data-form]"); if (!f) return;
+  ev.preventDefault();
+  try {
+    if (f.dataset.form === "newgroup") { const n = f.name.value.trim(); if (n) await api("/api/desk/group_def", {action: "add", name: n}); S.newGroup = false; await loadList(); }
+    if (f.dataset.form === "rename") { await api("/api/desk/group_def", {action: "rename", name: f.dataset.name, to: f.to.value.trim()}); if (S.group === f.dataset.name) S.group = f.to.value.trim(); S.renaming = ""; await loadList(); }
+    if (f.dataset.form === "label") { const n = f.label.value.trim(); if (n) await setLabels(S.detail.labels.concat([n])); }
+  } catch (e) { toast(e.message, true); }
+});
+document.addEventListener("change", async (ev) => {
+  if (ev.target.dataset.pick) { S.prPicked[ev.target.dataset.pick] = ev.target.checked; const n = document.getElementById("prnote"); if (n) S.prNote = n.value; renderPRPanel(); return; }
+  if (ev.target.dataset.merge) { S.merge[ev.target.dataset.merge] = ev.target.checked; renderPRPanel(); return; }
+  if (ev.target.id !== "gsel") return;
+  let g = ev.target.value;
+  if (g === "__new") { g = (await ask("New group", {input: "Name"})) || ""; if (!g) { renderPanel(ev.target); return; } }   // past this select: the dialog gives focus back to it
+  try { await api("/api/desk/group", {sid: S.detail.sid, group: g}); await refresh(); } catch (e) { toast(e.message, true); }
+  renderPanel(ev.target);                                        // this select still has focus: refresh() left the panel as it was
+});
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && ev.target && ev.target.tagName === "SELECT" && S.panelDirty) ev.target.blur();   // the list is closed: the held rebuild can run
+});
+document.addEventListener("focusout", (ev) => {                   // a panel select lost focus: the rebuild it held back runs now
+  if (S.panelDirty && ev.target && ev.target.tagName === "SELECT") setTimeout(() => { if (S.panelDirty) renderPanel(); }, 0);   // not forced: focus may have moved to another select (Tab), which keeps holding it
+});
+document.addEventListener("input", (ev) => {
+  if (ev.target.id === "prnote") { S.prNote = ev.target.value; return; }
+  if (ev.target.id !== "q") return;
+  S.q = ev.target.value; clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { S.searching = S.q.trim(); loadList(); }, 250);
+});
+document.addEventListener("change", async (ev) => {
+  const sel = ev.target;
+  if (sel && sel.dataset && (sel.dataset.act === "model" || sel.dataset.act === "effort") && S.detail) {
+    const sid = S.detail.sid, what = sel.dataset.act === "model" ? "Model" : "Effort", label = sel.options[sel.selectedIndex].textContent;
+    // both values come from the selects themselves, not S.detail, so a Model change followed at once by an
+    // Effort change sends both new choices; both selects go quiet now, not at the next render
+    const mSel = document.querySelector("select[data-act=model]"), eSel = document.querySelector("select[data-act=effort]");
+    const model = mSel ? mSel.value : "", effort = eSel ? eSel.value : "";
+    for (const s of [mSel, eSel]) if (s) s.disabled = true;
+    const prev = S.modelPending[sid];                              // a change still in flight: ours lands after it
+    const p = (prev ? prev.catch(() => {}) : Promise.resolve()).then(() => api("/api/desk/model", {sid, model, effort}));
+    S.modelPending[sid] = p;                                       // a reply sent meanwhile waits for this (sendReply awaits modelPending)
+    let r;
+    try { r = await p; }
+    catch (e) { if (S.modelPending[sid] === p) delete S.modelPending[sid]; toast(what + " not changed: " + e.message, true); await refresh(); renderPanel(sel); return; }   // a 400: the saved choice was put back
+    if (S.modelPending[sid] !== p) return;                         // a later change took over; it refreshes
+    toast(what + ": " + label + (sel.dataset.act === "model" && r.applied ? " · the running reply switches on its next turn" : "")
+      + (sel.dataset.act === "effort" && r.effort_next ? " · applies to your next reply" : ""));
+    await refresh();                                               // the guard holds until the refreshed detail is in
+    if (S.modelPending[sid] === p) { delete S.modelPending[sid]; if (S.detail && S.detail.sid === sid) renderPanel(sel); }   // the refresh rendered them disabled (or held back: this select has focus)
+    return;
+  }
+  if (!sel || !sel.dataset || sel.dataset.act !== "perm-mode" || !S.detail) return;
+  const mode = sel.value, label = sel.options[sel.selectedIndex].textContent.replace(" (default)", "");
+  const sid = S.detail.sid, dflt = S.detail.perm_default;        // captured now: the panel may follow a fork's new id while the confirm is open
+  if (mode === "bypassPermissions" && !await ask("Never ask for this session?", {message: "Every tool call Claude makes from a reply here runs without a prompt: commands, edits, pushes. Only your deny rules in Claude Code's settings still apply. Auto keeps the model's own refusals of destructive and secret-sending commands (measured here on Fable, not Haiku).", ok: "Never ask"})) { renderPanel(sel); return; }   // past this select: the dialog gives focus back to it
+  // a reply sent meanwhile waits for this to settle (sendReply awaits permPending), so a
+  // stricter choice is in force before the first tool call
+  const p = api("/api/desk/perm", {sid, mode: mode === dflt ? "" : mode});
+  S.permPending[sid] = p;
+  let r;
+  try { r = await p; }
+  catch (e) { delete S.permPending[sid]; toast("Approvals not changed: " + e.message, true); await refresh(); renderPanel(sel); return; }   // api() throws on a 400: the saved choice was put back
+  delete S.permPending[sid];
+  toast("Approvals: " + label + (r.applied ? " · applied to the running reply" : ""));
+  await refresh();
+  renderPanel(sel);                                              // this select still has focus
+});
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+    ev.preventDefault();
+    if (S.focus) setFocus(false);                       // the search box lives in the list: bring it back
+    const q = document.getElementById("q"); if (q) q.focus();
+  }
+  if (ev.key === "Escape" && document.activeElement.form && document.activeElement.form.dataset.form) { S.newGroup = false; S.renaming = ""; renderSide(); }
+  if (ev.key === "Enter" && (ev.metaKey || ev.ctrlKey) && document.activeElement.id === "reply") {
+    ev.preventDefault();
+    const btn = document.querySelector('[data-act="send"]'); if (btn && !btn.disabled) act("send", btn);
+  }
+});
+function schedule() {
+  clearInterval(listTimer); clearInterval(detailTimer);
+  if (document.hidden) return;
+  if (S.view === "digest") {
+    listTimer = setInterval(() => { loadDigest(); loadList(); }, 10000);
+    return;
+  }
+  if (S.view === "issues") {
+    listTimer = setInterval(() => { if (!(document.activeElement && document.activeElement.id === "isq")) loadIssues(); loadList(); }, 30000);
+    return;
+  }
+  if (S.view === "disk") {
+    listTimer = setInterval(() => { loadDisk(); loadList(); }, 30000);
+    return;
+  }
+  if (S.view === "setup") {
+    listTimer = setInterval(loadList, 30000);   // the nav badges; loadSetup polls the screen itself
+    return;
+  }
+  if (S.view === "prs") {
+    listTimer = setInterval(() => { loadPRs(); loadList(); }, 10000);
+    detailTimer = setInterval(() => { if (!(document.activeElement && document.activeElement.id === "prnote")) loadPR(); }, 10000);
+    return;
+  }
+  listTimer = setInterval(loadList, 4000);
+  detailTimer = setInterval(() => { if (!(document.activeElement && ["reply"].includes(document.activeElement.id) && document.activeElement.value)) loadDetail(); }, 4000);
+}
+document.addEventListener("visibilitychange", () => { schedule(); if (!document.hidden) loadList(); });
+const ICON = {
+  plus: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  x: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  xs: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  pen: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  ext: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>',
+  folder: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>',
+  copy: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="flex:none"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
+  term: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 17 6-5-6-5"/><path d="M12 19h8"/></svg>',
+  q: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5h.01"/></svg>',
+  chat: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg>',
+  check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>',
+  stop: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>',
+  pr: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v7"/><path d="M18 15.5V9a3 3 0 0 0-3-3h-4"/><path d="m13 3.5-2.5 2.5 2.5 2.5"/></svg>',
+  up: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>',
+  gauge: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 14 4-5"/></svg>',
+  arrow: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>',
+  lock: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  merge: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7"/><path d="M8.5 6.5c4 0 7 1.5 7.5 3"/></svg>',
+  chevron: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+  cols: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/></svg>',
+  clock: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+};
+S.landing = !location.hash || location.hash === "#";      // opened without a view: maybe the Digest
+if (/^#prs/.test(location.hash) || ["#digest", "#issues", "#disk", "#setup"].includes(location.hash)) { route(); pingHere(true); loadList(); }
+else { const m = /^#s\/([0-9a-f-]{36})$/.exec(location.hash); if (m) S.selected = m[1]; pingHere(true).then(loadList).then(() => { if (S.selected) loadDetail(); }); }
+loadUsage(); setInterval(loadUsage, 60000);
+schedule();
+</script>
+</body>
+</html>

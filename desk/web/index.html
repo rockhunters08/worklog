@@ -439,6 +439,7 @@ body[data-mode="threads"] .sessions-only{display:none !important}
       <nav class="modes" id="modes">
         <button data-mode="threads">threads</button>
         <button data-mode="sessions">sessions</button>
+        <a href="/desk" style="margin-left:14px;color:inherit;font-size:12px;opacity:.75">desk &rarr;</a>
       </nav>
     </div>
     <div class="counts" id="counts"></div>
@@ -542,7 +543,7 @@ async function pull(){
   render();
 }
 async function ev(payload){
-  const r = await fetch("/api/event", {method:"POST", headers:{"Content-Type":"application/json"},
+  const r = await fetch("/api/event", {method:"POST", headers:{"Content-Type":"application/json", "X-WL-Token": TOKEN},
     body: JSON.stringify(payload)});
   const txt = await r.text();
   const d = JSON.parse(txt);
@@ -1123,7 +1124,7 @@ async function api(payload){
 }
 async function sev(payload){
   payload.q = SF.q;
-  const r = await fetch("/api/event", {method:"POST", headers:{"Content-Type":"application/json"},
+  const r = await fetch("/api/event", {method:"POST", headers:{"Content-Type":"application/json", "X-WL-Token": TOKEN},
     body: JSON.stringify(payload)});
   const txt = await r.text(); const d = JSON.parse(txt);
   if(!r.ok){ toast(d.error || "failed"); return false; }
@@ -1217,7 +1218,7 @@ function renderSessions(){
     ${SS.scanning ? `<span class="scan">scanning ${SS.done}/${SS.total}…</span>`
                   : `<button class="rescan" data-rescan="1" title="re-read ~/.claude/projects">rescan${scanned?" · "+scanned:""}</button>`}
     ${SS.enriching ? `<span class="scan">summarising…</span>`
-      : SS.unsummarised ? `<button class="rescan" data-enrich="all" title="${SS.enrich_auto?"auto mode will pick these up within 10 minutes; click to do it now":"run enrich.py for sessions with no summary or grown since"}">summarise ${SS.unsummarised} new</button>` : ""}
+      : SS.unsummarised ? `<button class="rescan" data-enrich="all" title="${SS.enrich_auto?"auto mode will pick these up within 10 minutes; click to do it now":"summarise sessions with no summary or grown since"}">summarise ${SS.unsummarised} new</button>` : ""}
     ${SS.error?`<span class="scan" style="color:var(--p0)">${esc(SS.error)}</span>`:""}
     <span class="info">showing ${rows.length} of ${all.length}${SF.q?` for “${esc(SF.q)}”`:""}</span>`;
 

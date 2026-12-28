@@ -5,8 +5,8 @@ by it), so a second account needs a second CLAUDE_CONFIG_DIR. To keep every
 account on the same transcripts, settings, skills and memory, an account dir
 is a directory of symlinks back into the default one: only the login differs.
 
-    ./wl account add you+work@example.com work     # make the dir, print the login command
-    ./wl account ls                                # every account and whether it is logged in
+    add("you+work@example.com", "work")            # make the dir, print the login command
+    (the `wl` CLI that drove this is gone; [accounts.dirs] in worklog.toml maps email -> dir)
 
 Recorded in worklog.toml under [accounts.dirs] as email -> dir; a session then
 resumes under the account it last ran with (catalog.account_of).
@@ -16,7 +16,7 @@ import os
 import shlex
 import subprocess
 
-from config import CFG, PATH as CONFIG_PATH
+from .config import CFG, PATH as CONFIG_PATH
 
 DEFAULT_DIR = CFG["paths"]["claude_dir"]
 ACCOUNTS_ROOT = os.path.expanduser("~/.claude-accounts")
@@ -54,7 +54,7 @@ def state_file(config_dir):
 
 def status(config_dir=""):
     """(logged_in, email) for a config dir ('' = the configured default one)."""
-    import catalog
+    from . import catalog
     env = dict(os.environ)
     env.pop("CLAUDECODE", None)
     env.update(catalog.config_env(config_dir or DEFAULT_DIR))
@@ -67,7 +67,7 @@ def status(config_dir=""):
 
 
 def login_cmd(email, config_dir):
-    import catalog
+    from . import catalog
     d = catalog.config_env(config_dir)["CLAUDE_CONFIG_DIR"]
     return "CLAUDE_CONFIG_DIR=%s claude auth login --email %s" % (shlex.quote(d), shlex.quote(email))
 

@@ -1,0 +1,15 @@
+<!doctype html>
+<!-- Source of the app icon. Re-render: headless Chrome screenshot at 1024x1024 with a
+     transparent background, then `cargo tauri icon desktop/icon/icon.png`. -->
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;width:1024px;height:1024px;background:transparent}
+.tile{position:absolute;left:100px;top:100px;width:824px;height:824px;border-radius:185px;
+  background:radial-gradient(520px 420px at 22% 10%, #2a2216 0%, #15130f 62%);box-shadow:inset 0 0 0 3px #3a342c}
+.mark{position:absolute;left:0;right:0;top:118px;text-align:center;font-family:"Instrument Serif",Georgia,serif;
+  font-size:560px;line-height:1;letter-spacing:-.04em;color:#ede7db}
+.mark em{color:#e8a33d}
+.dot{position:absolute;right:112px;bottom:112px;width:76px;height:76px;border-radius:50%;background:#e8a33d}
+</style></head>
+<body><div class="tile"><div class="mark">W<em>l</em></div><div class="dot"></div></div></body></html>

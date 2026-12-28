@@ -167,7 +167,7 @@ def main():
                 '[user]\nnames = ["demo"]\n\n[github]\norg = "pebble-inc"\n\n[enrich]\nauto = false\n'
                 % (os.path.join(OUT, "projects"), CODE_ROOT, os.path.join(OUT, "worklog.jsonl"),
                    os.path.join(OUT, "sessions-cache.json")))
-    print("demo data in %s\n\n  WL_CONFIG=%s ./serve.py -o     # port 8790\n" % (OUT, os.path.join(OUT, "demo.toml")))
+    print("demo data in %s\n\n  WL_CONFIG=%s python3 -m desk -o     # port 8790, the catalog at /\n" % (OUT, os.path.join(OUT, "demo.toml")))
 
 
 if __name__ == "__main__":

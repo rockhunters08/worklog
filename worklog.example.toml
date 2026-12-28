@@ -1,5 +1,7 @@
-# worklog configuration. Copy to worklog.toml (git-ignored) and edit.
-# Every key is optional; the values shown are the defaults.
+# worklog settings. Copy to worklog.toml (git-ignored) and edit. Every key is
+# optional and the values shown are the defaults; the sections from [desk] on are
+# picked up without a restart.
+
 
 [paths]
 claude_dir = "~/.claude"           # the default Claude Code config dir; its login is accounts.default
@@ -40,10 +42,94 @@ org = ""
 patterns = ['\b[A-Z][A-Z0-9]{1,9}-\d{1,6}\b', '\b[a-z][\w.-]{1,40}#\d{1,6}\b']
 
 [enrich]
-auto           = false     # true: the web app summarises new/grown sessions on its own (costs ~1c each)
+auto           = false     # true: the server summarises new/grown sessions on its own (costs ~1c each)
 model          = "haiku"   # any `claude --model` value
 workers        = 8
 max_budget_usd = 0.5       # per call
 # The vocabulary the summariser tags sessions with (1-4 per session). Make it yours.
 tags = ["backend", "frontend", "mobile", "infra", "data", "security", "privacy",
         "incident", "costs", "docs", "research", "tooling", "people", "support"]
+
+[desk]
+poll_seconds = 5                 # how often `claude agents --json` refreshes live state
+recent_days = 3                  # closed sessions active within this many days stay listed
+cli = ""                         # claude for `claude agents --json`; "" = the one on PATH
+sdk_cli = ""                     # claude the Agent SDK drives; "" = the one bundled with the SDK
+summarise_waiting = true         # one haiku call per new "end of turn" of an open or recent session
+summary_model = "haiku"
+handoffs = "handoffs"            # where "Start fresh" saves handoff notes
+release_after_minutes = 15       # a session replied to from the desk is let go after this much quiet
+model = ""                       # the model replies run with: "" = Claude Code's own setting (settings.json
+                                 #   model), an alias (fable, opus, sonnet, haiku) or an id (claude-opus-5-5)
+effort = ""                      # and the effort: "" = Claude Code's own (settings.json effortLevel, per model
+                                 #   when set), or low, medium, high, xhigh, max. Each session can override both.
+models = []                      # extra model ids to offer in the panel's Model select, besides the aliases
+                                 #   and the ids in settings.json modelSettings
+permission_mode = "auto"         # approvals for replies: "auto" = Claude Code's auto mode (commands run without
+                                 #   a prompt; questions and your deny rules still apply); "default" asks you
+                                 #   each time; "acceptEdits"; "bypassPermissions" never asks. Each session can
+                                 #   override it in its panel.
+
+[setup]
+check_minutes = 30               # the Setup screen: `claude mcp list` and a fetch of the skills repo this often
+check_timeout_seconds = 90       #   and on Refresh
+max_project_checks = 6           # also run in up to this many project directories with servers of their own
+skills_dirs = []                 # more folders of <name>/SKILL.md to list besides ~/.claude/skills and the plugins'
+
+[health]
+suggest_context_pct = 60         # "Getting long" when any suggest threshold is crossed
+suggest_compactions = 3
+suggest_prompts = 150
+suggest_on_drift = true
+flag_context_pct = 85            # "Start fresh" above this, or when
+start_fresh_reasons = 2          #   this many suggest thresholds are crossed at once
+context_window = 1000000         # tokens, for models not listed below
+log_days = 7                     # log every session's numbers daily to health-log.jsonl for this long
+log = "health-log.jsonl"
+[health.windows]
+# "claude-haiku-5-5" = 200000
+
+[usage]
+refresh_seconds = 300            # plan usage comes from Claude Code's get_usage control request
+cli = ""                         # "" = the SDK's bundled claude, else the one on PATH
+link = "https://claude.ai/settings/usage"
+
+[disk]
+measure_minutes = 30             # a full measurement (du + docker system df) this often, and on Measure now
+docker_minutes = 30
+temp_days = 3                    # temp items older than this are offered for deletion (never ones a process has open)
+path = ""                        # "" = the disk holding your home directory
+
+[watchers]                       # sessions parked on a background command, Monitor, scheduled wakeup or cron
+ps_seconds = 10                  # how often the process table is read for background commands and sleeps
+stale_after_minutes = 5          # a Monitor past its expiry or a wakeup past its time with no notice is stale
+agent_hours = 6                  # a background agent older than this is taken as gone (its notice was lost)
+
+[digest]
+away_minutes = 15                # no focused desk window for this long ends a visit ("Since you left")
+usage_pct = 80                   # heads up when a plan meter is at or above this
+disk_free_pct = 10               # heads up when the disk has less free than this percentage
+disk_free_gb = 20                #   or than this many GB
+disk_path = ""                   # "" = the disk holding your home directory
+state = "desk-state.json"        # visit times, kept beside the cache
+
+[issues]                         # the Issues screen: open GitHub issues assigned to you; off unless enabled
+enabled = false
+owners = []                      # only repos owned by these orgs or users; [] = every repo
+project_owner = ""               # an optional GitHub Project (v2): its owner (org or user) ...
+project = 0                      # ... and number; its Status column is shown and suggested changes set it
+status_field = "Status"          # the project's single-select status field
+active_status = "In Progress"    # the Status values the screen acts on (GitHub's defaults)
+ready_status = "Todo"            # where a stale active issue is suggested to go back to
+blocked_status = ""              # e.g. "Blocked" if your project has one; "" = never suggested
+parked_statuses = ["Done"]       # issues with these statuses are never suggested as picks
+due_field = ""                   # a date field on the project read as the due date ("" = none)
+urgent_labels = ["security", "incident", "outage"]   # labels that put an issue first in the picks
+stale_days = 14                  # an issue in active_status with no update this long is flagged
+start_prompt = "Look at GitHub issue {ref} ({url}): {title}. Read it and its comments with gh, then say what you would do before changing anything."
+refresh_minutes = 60             # re-read the issues this often; Refresh reads them (and the picks) now
+picks_model = "sonnet"           # the 3-5 suggested-next picks are one headless claude call, on Refresh only
+picks_budget_usd = 0.5
+picks_candidates = 20            # the candidates with the most signals that the call sees
+comments_for = 8                 # ... of which this many get their last two comments read
+

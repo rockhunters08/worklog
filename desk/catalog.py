@@ -17,7 +17,7 @@ import shlex
 import threading
 import time
 
-from config import CFG
+from .config import CFG
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 PROJECTS = CFG["paths"]["projects"]
@@ -342,7 +342,7 @@ def config_dir_for(email):
         return CFG["paths"]["claude_dir"]
     d = CFG["accounts"]["dirs"].get(email)
     if not d:
-        raise AccountError("no config dir for %s; run `wl account add %s` or set accounts.default" % (email, email))
+        raise AccountError("no config dir for %s; add it to [accounts.dirs] or set accounts.default" % email)
     return d
 
 
@@ -368,7 +368,7 @@ def account_state(e):
 def launch_argv(e):
     """argv, cwd and env additions to resume this session under its own account.
     Always by uuid, so a shared name can never pick the wrong session."""
-    import config
+    from . import config
     config.refresh()
     cwd = e.get("cwd") or CODE_ROOT
     if not os.path.isdir(cwd):                     # the directory may be gone since
@@ -456,7 +456,7 @@ def is_active(e, now=None):
 
 def rows(cat, meta, threads, q=""):
     """Catalog entries shaped for the API/CLI, newest activity first."""
-    import config
+    from . import config
     config.refresh()
     terms = _terms(q)
     now = time.time()

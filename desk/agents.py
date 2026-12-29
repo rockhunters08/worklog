@@ -640,6 +640,14 @@ def get_run(rid):
         return _runs.get(rid)
 
 
+def _our_sdk_child(info):
+    """True only for a session process this server started through the SDK: an
+    idle connection of ours does not make a terminal or IDE on the same session ours."""
+    pid = info.get("pid")
+    return str(info.get("entrypoint") or "").startswith("sdk") and pid is not None \
+        and any(p == os.getpid() for p, _ in _ancestry(pid)[1:])
+
+
 def conflict(sid, live=None):
     """Where the session is open, if anywhere but this desk. '' when free."""
     live = snapshot() if live is None else live
@@ -649,7 +657,7 @@ def conflict(sid, live=None):
     if info.get("pid") == os.getpid():
         return ""
     own = run_for(sid)
-    if own and own.client is not None:
+    if own and own.client is not None and _our_sdk_child(info):
         return ""
     return info.get("where") or "another process"
 

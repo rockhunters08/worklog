@@ -144,6 +144,21 @@ class EdgeCases1Test(unittest.TestCase):
             with self.assertRaises(agents.Refused):
                 agents.start("s3", "note please", cwd, deny_tools=True)
 
+    def test_an_idle_client_of_ours_does_not_hide_a_terminal_on_the_same_session(self):
+        run = agents.Run("s8", "/tmp")
+        run.client, run.status = object(), "idle"
+        with agents._runs_lock:
+            agents._runs[run.id] = run
+            agents._by_sid["s8"] = run.id
+        me = [(4242, "claude"), (os.getpid(), "python -m desk")]
+        terminal = {"s8": {"pid": 4242, "entrypoint": "cli", "where": "Terminal"}}
+        ours = {"s8": {"pid": 4242, "entrypoint": "sdk-py", "where": "Worklog"}}
+        with mock.patch.object(agents, "_ancestry", return_value=[(4242, "claude"), (1, "launchd")]):
+            self.assertEqual(agents.conflict("s8", ours), "Worklog")         # an SDK process, but not this server's
+        with mock.patch.object(agents, "_ancestry", return_value=me):
+            self.assertEqual(agents.conflict("s8", terminal), "Terminal")
+            self.assertEqual(agents.conflict("s8", ours), "")
+
     def test_a_failing_agents_command_is_an_error_not_an_empty_list(self):
         failed = subprocess.CompletedProcess([], 1, stdout="", stderr="unknown command 'agents'")
         with mock.patch.object(agents, "cli_path", return_value="/bin/claude"), \

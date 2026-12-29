@@ -267,7 +267,10 @@ _cache = {"mtime": None, "cfg": None}
 
 
 def desk_load():
-    """DESK_DEFAULTS overlaid with whatever worklog.toml says, re-read on change."""
+    """DESK_DEFAULTS overlaid with whatever worklog.toml says, re-read on change.
+    A file that fails to parse keeps the last good settings; with none yet, the
+    defaults apply but replies ask before every tool call, so a typo can never
+    loosen approvals (permission_mode "default" silently becoming "auto")."""
     try:
         m = os.path.getmtime(PATH)
     except OSError:
@@ -281,8 +284,14 @@ def desk_load():
             try:
                 with open(PATH, "rb") as f:
                     data = tomllib.load(f)
-            except (OSError, ValueError):
-                data = {}
+            except (OSError, ValueError) as ex:
+                print("worklog: %s is not valid TOML (%s); keeping the last good settings" % (PATH, ex),
+                      file=sys.stderr)
+                if _cache["cfg"] is None:
+                    cfg["desk"]["permission_mode"] = "default"
+                    _cache["cfg"] = cfg
+                _cache["mtime"] = m
+                return _cache["cfg"]
             for section in DESK_DEFAULTS:
                 if isinstance(data.get(section), dict):
                     cfg.setdefault(section, {})

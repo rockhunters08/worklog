@@ -19,10 +19,10 @@ pid=$(lsof -nP -t -iTCP:"$PORT" -sTCP:LISTEN 2>/dev/null | head -1 || true)
 # recognises so an upgrade can end it. Anything else on the port is never
 # stopped or reused.
 ours() {
-    ps -o command= -p "$1" 2>/dev/null | grep -Eq -- '-m desk|serve\.py' || return 1
+    ps -o command= -p "$1" 2>/dev/null | grep -Eq -- '(^|[[:space:]])-m[[:space:]]+desk([[:space:]]|$)|(^|[[:space:]/])serve\.py([[:space:]]|$)' || return 1
     [ "$(lsof -a -p "$1" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')" = "$DIR" ]
 }
-legacy() { ps -o command= -p "$1" 2>/dev/null | grep -q 'serve\.py'; }
+legacy() { ps -o command= -p "$1" 2>/dev/null | grep -Eq '(^|[[:space:]/])serve\.py([[:space:]]|$)'; }
 if [ "$1" = "stop" ]; then
     if [ -z "$pid" ]; then echo "Worklog not running"; exit 0; fi
     if ! ours "$pid"; then echo "port $PORT is used by pid $pid, which is not this Worklog server; not stopping it" >&2; exit 1; fi

@@ -98,8 +98,10 @@ def read_registry(path=None):
         if not sid or not (demo or _alive(d.get("pid"))):
             continue
         prev = out.get(sid)
+        writers = (prev or {}).get("writers", []) + [(d.get("pid"), d.get("entrypoint", ""))]
         if prev is None or d.get("updatedAt", 0) > prev.get("updatedAt", 0):
             out[sid] = d
+        out[sid]["writers"] = writers           # every live process on the session, not just the newest
     return out
 
 
@@ -260,6 +262,7 @@ def snapshot():
             "startedAt": base.get("startedAt", 0),
             "statusSince": ((r or {}).get("statusUpdatedAt") or 0) / 1000.0,
             "where": where_open(base.get("pid"), (r or {}).get("entrypoint", "")),
+            "writers": (r or {}).get("writers") or [(base.get("pid"), (r or {}).get("entrypoint", ""))],
             "hook": hooks.get(sid),
         }
     return out
@@ -607,6 +610,13 @@ async def _turn(run, prompt):
 
 
 async def _start(run, prompt, account_env, model, overrides=None):
+    if _demo():                             # made-up data only: never a real claude, transcript or command
+        run.error = "demo mode: Worklog does not start Claude"
+        run.emit({"type": "error", "message": run.error})
+        run.set_status("error")
+        run.done.set()
+        _forget(run)
+        return
     from claude_agent_sdk import ClaudeSDKClient
     try:
         with run.mode_lock:                 # a mode or model set while we were starting is on the run now
@@ -640,11 +650,10 @@ def get_run(rid):
         return _runs.get(rid)
 
 
-def _our_sdk_child(info):
+def _our_sdk_child(pid, entrypoint):
     """True only for a session process this server started through the SDK: an
     idle connection of ours does not make a terminal or IDE on the same session ours."""
-    pid = info.get("pid")
-    return str(info.get("entrypoint") or "").startswith("sdk") and pid is not None \
+    return str(entrypoint or "").startswith("sdk") and pid is not None \
         and any(p == os.getpid() for p, _ in _ancestry(pid)[1:])
 
 
@@ -654,11 +663,13 @@ def conflict(sid, live=None):
     info = live.get(sid)
     if not info:
         return ""
-    if info.get("pid") == os.getpid():
-        return ""
+    writers = info.get("writers") or [(info.get("pid"), info.get("entrypoint", ""))]
+    others = [(p, ep) for p, ep in writers if p != os.getpid() and not _our_sdk_child(p, ep)]
     own = run_for(sid)
-    if own and own.client is not None and _our_sdk_child(info):
+    if not others and (info.get("pid") == os.getpid() or (own and own.client is not None)):
         return ""
+    if others and (others[0][0], others[0][1]) != (info.get("pid"), info.get("entrypoint", "")):
+        return where_open(*others[0])             # the newest entry is ours; another process also has it open
     return info.get("where") or "another process"
 
 

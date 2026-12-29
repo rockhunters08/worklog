@@ -159,6 +159,40 @@ class EdgeCases1Test(unittest.TestCase):
             self.assertEqual(agents.conflict("s8", terminal), "Terminal")
             self.assertEqual(agents.conflict("s8", ours), "")
 
+    def test_a_terminal_behind_our_newer_entry_still_blocks_a_reply(self):
+        run = agents.Run("s9", "/tmp")
+        run.client, run.status = object(), "idle"
+        with agents._runs_lock:
+            agents._runs[run.id] = run
+            agents._by_sid["s9"] = run.id
+        live = {"s9": {"pid": 4242, "entrypoint": "sdk-py", "where": "Worklog",
+                       "writers": [(5151, "cli"), (4242, "sdk-py")]}}
+        ancestry = {4242: [(4242, "claude"), (os.getpid(), "python -m desk")], 5151: [(5151, "claude"), (1, "launchd")]}
+        with mock.patch.object(agents, "_ancestry", side_effect=lambda pid, depth=12: ancestry[pid]), \
+                mock.patch.object(agents, "where_open", return_value="Terminal"):
+            self.assertEqual(agents.conflict("s9", live), "Terminal")
+            live["s9"]["writers"] = [(4242, "sdk-py")]
+            self.assertEqual(agents.conflict("s9", live), "")
+
+    def test_the_registry_keeps_every_live_process_on_a_session(self):
+        d = tempfile.mkdtemp()
+        for pid, ep, at in ((101, "cli", 1), (102, "sdk-py", 2)):
+            with open(os.path.join(d, "%d.json" % pid), "w") as f:
+                json.dump({"sessionId": "s", "pid": pid, "entrypoint": ep, "updatedAt": at}, f)
+        with mock.patch.object(agents, "_alive", return_value=True), mock.patch.object(agents, "_demo", return_value=False):
+            reg = agents.read_registry(d)
+        self.assertEqual(reg["s"]["pid"], 102)
+        self.assertEqual(sorted(reg["s"]["writers"]), [(101, "cli"), (102, "sdk-py")])
+
+    def test_demo_mode_never_starts_a_real_claude(self):
+        self.assertTrue(agents._demo())                                  # the tests run on the demo config
+        run = agents.Run("", tempfile.mkdtemp(), new=True)
+        with mock.patch.dict("sys.modules", {"claude_agent_sdk": None}):   # importing it would raise
+            asyncio.run(agents._start(run, "hello", None, None))
+        self.assertEqual(run.status, "error")
+        self.assertIn("demo mode", run.error)
+        self.assertIsNone(run.client)
+
     def test_a_failing_agents_command_is_an_error_not_an_empty_list(self):
         failed = subprocess.CompletedProcess([], 1, stdout="", stderr="unknown command 'agents'")
         with mock.patch.object(agents, "cli_path", return_value="/bin/claude"), \

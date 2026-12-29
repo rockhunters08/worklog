@@ -292,7 +292,8 @@ LOG = config.path("desk-enrich.log")           # at the repo root, where it has 
 
 _q = queue.Queue()
 _lock = threading.Lock()
-_state = {"queued": set(), "thread": None, "spent": 0.0, "done": 0, "failed": 0, "last_error": "",
+RETRY_AFTER = 30 * 60   # a summary that failed for one turn waits this long; a newer turn retries at once
+_state = {"queued": set(), "failures": {}, "thread": None, "spent": 0.0, "done": 0, "failed": 0, "last_error": "",
           "ok_at": 0.0, "failed_at": 0.0}
 
 
@@ -334,12 +335,14 @@ def _worker():
                                        "topic": (body.get("topic") or "").strip()[:80],
                                        "drift": bool(body.get("drift")), "at": at})
             with _lock:
+                _state["failures"].pop(sid, None)
                 _state["spent"] += cost
                 _state["done"] += 1
                 _state["ok_at"] = time.time()
             _log("%s ok $%.4f %s" % (sid[:8], cost, needs))
         except Exception as ex:                    # one failure must not stop the queue
             with _lock:
+                _state["failures"][sid] = (at, time.time())
                 _state["failed"] += 1
                 _state["last_error"] = str(ex)[:200]
                 _state["failed_at"] = time.time()
@@ -371,6 +374,9 @@ def schedule(items):
             _state["thread"] = True
         for sid, at, text in items:
             if sid in _state["queued"]:
+                continue
+            f_at, f_when = _state["failures"].get(sid, (None, 0.0))
+            if f_at == at and time.time() - f_when < RETRY_AFTER:
                 continue
             _state["queued"].add(sid)
             _q.put((sid, at, text))

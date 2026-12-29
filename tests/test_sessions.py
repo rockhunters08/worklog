@@ -80,6 +80,22 @@ class DeriveTest(unittest.TestCase):
         self.assertEqual(self.k({"tail": tail}, busy), ("working", "Run the unit tests"))
 
 
+class SummariseRetryTest(unittest.TestCase):
+    def test_a_failed_summary_waits_unless_the_session_moves_on(self):
+        with mock.patch.object(summarise, "waiting_ask", side_effect=RuntimeError("not logged in")), \
+                mock.patch.object(summarise, "_log"), \
+                mock.patch.object(summarise.config, "get", return_value={"summarise_waiting": True}), \
+                mock.patch.dict(summarise._state, {"failures": {}, "queued": set()}):
+            self.assertEqual(summarise.schedule([("sx", "t1", "text")]), 1)
+            summarise._q.join()
+            self.assertEqual(summarise.schedule([("sx", "t1", "text")]), 0)      # same turn: cooling down
+            self.assertEqual(summarise.schedule([("sx", "t2", "text")]), 1)      # a new turn retries now
+            summarise._q.join()
+            summarise._state["failures"]["sx"] = ("t2", time.time() - summarise.RETRY_AFTER - 1)
+            self.assertEqual(summarise.schedule([("sx", "t2", "text")]), 1)      # the cooldown is over
+            summarise._q.join()
+
+
 class AccountEnvTest(unittest.TestCase):
     def test_stock_login_leaves_the_variable_unset(self):
         from unittest import mock

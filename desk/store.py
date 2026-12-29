@@ -1,23 +1,18 @@
-"""Shared storage for the worklog: append-only JSONL reduced into items."""
+"""The thread tracker: `add`/`set`/`note`/`sess` ops in worklog.jsonl, keyed
+by an `id` (w1, w2, ...), reduced into items. The desk's own ops carry no `id`,
+so load() skips them, and log.py skips these."""
 import datetime
 import json
 import os
 
-from config import CFG
+from .config import HERE
+from .log import LOG, SMETA_FIELDS, append, now, session_meta  # noqa: F401  (re-exported for wl)
 
-HERE = os.path.dirname(os.path.realpath(__file__))
-LOG = CFG["paths"]["log"]
 MD = os.path.join(HERE, "WORKLOG.md")
 
 PRIOS = ["P0", "P1", "P2", "P3"]
 STATUSES = ["active", "blocked", "waiting", "done", "parked"]
 OPEN = ["active", "blocked", "waiting"]
-# label/tags/note are the user's own; the rest come from enrich.py and are overwritten on re-run
-SMETA_FIELDS = ("label", "tags", "note", "auto_label", "summary", "outcome", "auto_tags", "people", "enriched")
-
-
-def now():
-    return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
 
 
 def short(ts):
@@ -26,15 +21,6 @@ def short(ts):
 
 def csv(v):
     return [x.strip() for x in (v or "").split(",") if x.strip()]
-
-
-def append(ev):
-    """Append one event. O_APPEND on a single small write is atomic enough for
-    the handful of concurrent writers (browser tab + Claude sessions) we have."""
-    ev["ts"] = now()
-    with open(LOG, "a") as f:
-        f.write(json.dumps(ev, ensure_ascii=False) + "\n")
-    return ev
 
 
 def load():
@@ -103,29 +89,6 @@ def load():
             n["edited"] = n["text"] != n.pop("_orig", n["text"])
         out[k] = v
     return out
-
-
-def session_meta():
-    """Labels, tags and notes the user has attached to catalog sessions, keyed by
-    session uuid. Written as `smeta` events; they carry `sid` rather than `id`
-    so load() ignores them."""
-    meta = {}
-    if not os.path.exists(LOG):
-        return meta
-    with open(LOG) as f:
-        for line in f:
-            try:
-                ev = json.loads(line)
-            except ValueError:
-                continue
-            if ev.get("op") != "smeta" or not ev.get("sid"):
-                continue
-            m = meta.setdefault(ev["sid"], {"label": "", "tags": [], "note": "", "ts": ""})
-            for k, v in (ev.get("fields") or {}).items():
-                if k in SMETA_FIELDS:
-                    m[k] = v
-            m["ts"] = ev.get("ts", "")
-    return meta
 
 
 def thread_sessions(items):

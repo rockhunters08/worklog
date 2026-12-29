@@ -14,7 +14,7 @@ description: >
 ## The tool
 
 The `wl` CLI in this directory, over an append-only JSONL log that the user's
-web app (`serve.py`, http://127.0.0.1:8787 by default) reads live. Safe to
+web app (`./worklog.sh`, http://127.0.0.1:8787 by default) reads live. Safe to
 write while the app is open. Run it as `./wl` from this directory, or by its
 full path from anywhere.
 
@@ -23,11 +23,11 @@ wl catalog <words>                      # every Claude session on this machine, 
 wl catalog -t <tag> -w <person> --brief # by tag (own or auto), by colleague named
 wl session <uuid|prefix|name>           # one session: summary, names, dates, PRs, resume command
 wl label <key> "label" -t tags -n note  # annotate a catalog session
-./enrich.py <key>                       # (re)summarise a session: what happened, outcome, tags, people
+python3 -m desk.summarise <key>         # (re)summarise a session: what happened, outcome, tags, people
 
 wl ls                                   # open threads, by priority
 wl show w4                              # full detail incl. notes + session hops
-wl add "title" -p P1 -s acct/topic -w Jack -t surf -r services
+wl add "title" -p P1 -s acct/topic -w Sam -t search -r api
 wl note w4 "what just happened"         # log progress
 wl sess w4 acct/new-session-name        # thread moved to another account/session
 wl status w4 blocked | done | waiting

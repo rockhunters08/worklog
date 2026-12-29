@@ -24,7 +24,7 @@ import struct
 import subprocess
 import termios
 
-from config import CFG
+from .config import CFG
 
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 

@@ -6,3 +6,21 @@ WORKLOG.md
 worklog.toml
 *.log
 __pycache__/
+
+# The desk: caches, logs and notes that hold session text
+desk-cache.json
+desk-cache.json.tmp
+health-log.jsonl
+handoffs/
+.venv/
+.python-version
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+pr-cache.json
+pr-cache.json.tmp
+desk-state.json
+desk-state.json.tmp
+disk-history.json
+disk-history.json.tmp
+issues-cache.json
+issues-cache.json.tmp

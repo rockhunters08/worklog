@@ -1,0 +1,15 @@
+[package]
+name = "worklog-desk"
+version = "0.1.0"
+description = "Worklog: a desktop window for the local Worklog server"
+edition = "2021"
+rust-version = "1.90"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2.7", features = [] }
+
+[dependencies]
+tauri = { version = "2.12", features = ["tray-icon"] }
+tauri-plugin-autostart = "2.7"
+serde_json = "1"                     # already in tauri's tree: parsing /api/desk/popover for the tray

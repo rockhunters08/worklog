@@ -53,6 +53,9 @@ class HealthTest(unittest.TestCase):
         with open(path) as f:
             first = json.loads(f.readline())
         self.assertEqual((first["sid"], first["age_h"], first["idle_h"]), ("s1", 3.0, 1.0))
+        moved = dict(cfg, log=os.path.join(tempfile.mkdtemp(), "h.jsonl"))
+        with mock.patch.object(config, "get", return_value=moved):
+            self.assertEqual(health.log_daily([row], day1), 1)      # a new log file starts its own window
         health._logged.update(keys=None, start=None)
 
 
@@ -92,6 +95,14 @@ class UsageTest(unittest.TestCase):
         two = rows + [{"kind": "weekly_all", "label": "Week", "percent": 10,
                        "resets_at": datetime.datetime.fromtimestamp(now + 86400, datetime.timezone.utc).isoformat()}]
         self.assertEqual(usage.forecast(slow, two, now), "")                # one meter not judged: say nothing
+
+    def test_a_meter_reset_drops_only_that_meters_readings(self):
+        def row(kind, pct, at):
+            return {"kind": kind, "percent": pct, "resets_at": at}
+        samples, resets = usage.add_sample([], {}, [row("session", 90, "A"), row("week", 30, "W")], 1.0)
+        samples, resets = usage.add_sample(samples, resets, [row("session", 5, "B"), row("week", 31, "W")], 2.0)
+        self.assertEqual(samples, [(1.0, {"week": 30}), (2.0, {"session": 5, "week": 31})])
+        self.assertEqual(resets, {"session": "B", "week": "W"})
 
     def test_child_that_exits_early_is_an_error_not_an_exception(self):
         resp, err = usage.fetch(binary="/usr/bin/true", timeout=10)

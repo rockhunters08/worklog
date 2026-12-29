@@ -916,6 +916,21 @@ def release(rid):
     return run
 
 
+def free_for_terminal(sid):
+    """Make the session safe to resume outside this server: refuse while a reply
+    is running or waiting on you, and disconnect an idle client first, so two
+    clients never write the same transcript."""
+    with _runs_lock:
+        run = _runs.get(_by_sid.get(sid, ""))
+        if run is None or run.status == "closed":
+            return
+        if run.status in ("starting", "working", "waiting"):
+            raise Refused("Worklog is replying in this session; wait for it to finish or stop it first")
+        has_client = run.client is not None
+    if has_client:
+        asyncio.run_coroutine_threadsafe(_close(run), _ensure_loop()).result(timeout=30)
+
+
 def reap(idle_minutes=None):
     """Release runs that have been quiet for a while (called from the poll loop)."""
     idle = float(idle_minutes if idle_minutes is not None

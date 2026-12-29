@@ -93,7 +93,8 @@ def main():
 
         # 3. default mode asks; switching the connected run to auto stops it asking
         run2 = agents.start("", "Use the Bash tool to run exactly this command and nothing else: mkdir probe_b. "
-                                "Then reply with exactly: DONE.", root, new=True, overrides=OVR)
+                                "Then reply with exactly: DONE.", root, new=True, overrides=OVR,
+                           permission_mode="default")
         prompts, ev, seq = drive(run2, 0)
         report["default_asks"] = {"prompts": prompts, "ran": os.path.isdir(os.path.join(root, "probe_b"))}
         t0 = time.time()

@@ -23,7 +23,7 @@ LEVELS = ("fresh", "long", "restart")
 LABELS = {"fresh": "Fresh", "long": "Getting long", "restart": "Start fresh"}
 
 _log_lock = threading.Lock()
-_logged = {"keys": None, "start": None, "checked": 0.0}
+_logged = {"keys": None, "start": None, "checked": 0.0, "path": None}
 
 
 def window_for(model, cfg=None):
@@ -87,8 +87,8 @@ def log_daily(rows, now=None):
     now = now or datetime.datetime.now().astimezone()
     today = now.date().isoformat()
     with _log_lock:
-        if _logged["keys"] is None:
-            _logged["keys"], _logged["start"] = set(), None
+        if _logged["keys"] is None or _logged["path"] != path:
+            _logged["keys"], _logged["start"], _logged["path"] = set(), None, path
             try:
                 with open(path) as f:
                     for line in f:

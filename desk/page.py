@@ -15,6 +15,7 @@ import mimetypes
 import os
 from urllib.parse import parse_qs
 
+from . import agents
 from . import auth
 from . import catalog
 from . import store
@@ -132,8 +133,9 @@ def _terminal(handler, qs):
     if not e:
         return handler._send(404, {"error": "no such session"})
     try:
+        agents.free_for_terminal(sid)
         argv, cwd, env = catalog.launch_argv(e)
-    except catalog.AccountError as ex:
+    except (catalog.AccountError, agents.Refused) as ex:
         return handler._send(409, {"error": str(ex)})
     try:
         sock = term.handshake(handler)
@@ -196,9 +198,10 @@ def do_post(handler):
         if not e:
             return handler._send(404, {"error": "no such session"})
         try:
+            agents.free_for_terminal(sid)
             argv, cwd, env = catalog.launch_argv(e)
             line = term.open_in_terminal(sid, argv, cwd, env)
-        except catalog.AccountError as ex:
+        except (catalog.AccountError, agents.Refused) as ex:
             return handler._send(409, {"error": str(ex)})
         except Exception as ex:
             return handler._send(500, {"error": str(ex)[:300]})

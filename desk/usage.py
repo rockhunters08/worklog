@@ -23,7 +23,7 @@ import time
 from . import config
 
 _lock = threading.Lock()
-_state = {"data": None, "at": 0.0, "read_at": 0.0, "stale": False, "error": "", "running": False, "samples": []}
+_state = {"data": None, "at": 0.0, "read_at": 0.0, "stale": False, "error": "", "running": False, "samples": [], "resets": {}}
 
 
 def _binary():
@@ -176,6 +176,21 @@ def forecast_meter(samples, rows, now=None):
     return "", ""
 
 
+def add_sample(samples, resets, rows, t):
+    """(samples plus this reading, each meter's resets_at). A meter whose resets_at
+    moved has started a new allowance period, so its older readings are dropped:
+    a rate across a reset would compare two periods."""
+    now = {r["kind"]: r.get("resets_at") for r in rows if r.get("percent") is not None}
+    moved = {k for k, at in now.items() if k in resets and resets[k] != at}
+    out = []
+    for ts, old in samples:
+        kept = {k: v for k, v in old.items() if k not in moved}
+        if kept:
+            out.append((ts, kept))
+    out.append((t, {r["kind"]: r["percent"] for r in rows if r.get("percent") is not None}))
+    return out[-200:], dict(resets, **now)
+
+
 def _refresh():
     resp, err = None, ""
     try:
@@ -197,10 +212,7 @@ def _refresh():
             _state["error"] = err
             if resp is not None:
                 _state["data"], _state["stale"], _state["read_at"] = resp, False, time.time()
-                rows = bars(resp)
-                _state["samples"].append((time.time(), {r["kind"]: r["percent"] for r in rows
-                                                        if r.get("percent") is not None}))
-                _state["samples"] = _state["samples"][-200:]
+                _state["samples"], _state["resets"] = add_sample(_state["samples"], _state["resets"], bars(resp), time.time())
             else:
                 _state["stale"] = True                 # keep any last bars, but say they are old
 

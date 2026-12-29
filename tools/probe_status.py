@@ -20,6 +20,7 @@ import argparse
 import glob
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -107,8 +108,8 @@ def probe_tui(cli, root):
     since = int(time.time() * 1000)
     cmd = " ".join("'%s'" % a.replace("'", "'\\''") for a in base_args(cli) + [
         "Use the Bash tool to run exactly this command and nothing else: mkdir probe_a"])
-    env_prefix = "env -i HOME=%s PATH=%s TERM=xterm-256color USER=%s " % (
-        os.environ["HOME"], os.environ["PATH"], os.environ.get("USER", ""))
+    env_prefix = "env -i HOME=%s PATH=%s TERM=xterm-256color USER=%s " % tuple(
+        shlex.quote(v) for v in (os.environ["HOME"], os.environ["PATH"], os.environ.get("USER", "")))
     tmux("new-session", "-d", "-s", name, "-x", "200", "-y", "50", "-c", cwd, env_prefix + cmd)
     try:
         # first run may show a trust dialog for a new directory: accept it
@@ -127,7 +128,7 @@ def probe_tui(cli, root):
         tmux("send-keys", "-t", name, "-l",
              "Use the AskUserQuestion tool to ask me whether I prefer tea or coffee. Do nothing else.")
         tmux("send-keys", "-t", name, "Enter")
-        seen, agent = watch(cwd, int(time.time() * 1000) - 60000, cli, 90)
+        seen, agent = watch(cwd, since, cli, 90)
         res["question"] = {"transitions": seen, "agents_json": agent,
                            "pane": tmux("capture-pane", "-p", "-t", name).stdout[-1500:]}
         tmux("send-keys", "-t", name, "Escape")

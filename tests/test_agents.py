@@ -143,6 +143,25 @@ class EdgeCases1Test(unittest.TestCase):
             with self.assertRaises(agents.Refused):
                 agents.start("s3", "note please", cwd, deny_tools=True)
 
+    def test_a_terminal_waits_for_a_busy_reply_and_takes_over_an_idle_one(self):
+        busy = agents.Run("s5", "/tmp")
+        busy.client, busy.status = object(), "working"
+        idle = agents.Run("s6", "/tmp")
+        idle.client, idle.status = mock.AsyncMock(), "idle"
+        with agents._runs_lock:
+            for r in (busy, idle):
+                agents._runs[r.id] = r
+                agents._by_sid[r.sid] = r.id
+        with self.assertRaises(agents.Refused):
+            agents.free_for_terminal("s5")
+        self.assertIsNotNone(busy.client)
+        client = idle.client
+        agents.free_for_terminal("s6")
+        client.disconnect.assert_awaited_once()
+        self.assertEqual(idle.status, "closed")
+        self.assertIsNone(agents.run_for("s6"))
+        agents.free_for_terminal("no-such-session")
+
     def test_event_numbers_stay_monotonic_after_trimming(self):
         run = agents.Run("s4", "/tmp")
         for i in range(2105):

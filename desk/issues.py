@@ -482,6 +482,7 @@ def refresh(with_picks=True):
         if with_picks:
             with _lock:
                 _state["step"] = "Asking Claude what to work on next"
+            c["picks_tried"] = time.time()
             try:
                 if _fixture():
                     picks, cost = data.get("picks") or [], 0.0
@@ -519,7 +520,7 @@ def due_refresh(now=None):
     c = _load()
     every = float(cfg().get("refresh_minutes") or 60) * 60
     if now - float(c.get("at") or 0) > every and now - _state["attempted"] > RETRY_AFTER:
-        refresh_in_background(with_picks=not c.get("picks"))
+        refresh_in_background(with_picks=not c.get("picks_tried") and not c.get("picks"))   # paid: once, then only on Refresh
 
 
 # ---------------------------------------------------------------- shaping for the page

@@ -5,6 +5,7 @@
     python -m desk -p 9000 -o # different port, open the browser
 """
 import argparse
+import html as _html
 import json
 import os
 import re
@@ -45,7 +46,8 @@ def _page(handler, page=None):
             html = f.read()
     except OSError:
         return handler._send(500, {"error": "desk.html missing"})
-    html = html.replace("<head>", '<head>\n<meta name="wl-token" content="%s">' % auth.TOKEN, 1)
+    html = html.replace("<head>", '<head>\n<meta name="wl-token" content="%s">\n<meta name="wl-dir" content="%s">'
+                        % (auth.TOKEN, _html.escape(HERE, quote=True)), 1)
     return handler._send(200, html, "text/html")
 
 

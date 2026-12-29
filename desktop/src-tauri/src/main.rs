@@ -382,8 +382,22 @@ fn split_body(response: &str) -> &str {
     }
 }
 
-fn is_desk(port: u16) -> bool {
-    matches!(http_get(port, "/desk"), Some((200, body)) if body.contains("<title>Worklog</title>"))
+/// A Worklog server on the port started from `dir`: a server from another
+/// checkout would run other code against this one's settings and caches.
+fn is_desk(port: u16, dir: &Path) -> bool {
+    matches!(http_get(port, "/desk"), Some((200, body)) if serves_dir(&body, dir))
+}
+
+fn serves_dir(page: &str, dir: &Path) -> bool {
+    let dir = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
+    page.contains("<title>Worklog</title>")
+        && page.contains(&format!("<meta name=\"wl-dir\" content=\"{}\">", html_escape(&dir.to_string_lossy())))
+}
+
+/// Python's html.escape(s, quote=True), which the server writes the folder with.
+fn html_escape(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+        .replace('"', "&quot;").replace('\'', "&#x27;")
 }
 
 fn listening(port: u16) -> bool {
@@ -418,15 +432,15 @@ fn boot(app: AppHandle) {
             let python = python_for(&dir);
             let port = configured_port(&dir, &python, &path)?;
             if listening(port) {
-                if !is_desk(port) {
-                    return Err(format!("port {port} is in use by something that is not Worklog; \
-                                        set [server] port in worklog.toml"));
+                if !is_desk(port, &dir) {
+                    return Err(format!("port {port} is in use by something other than Worklog from {}; \
+                                        stop it, or set [server] port in worklog.toml", dir.display()));
                 }
             } else {
                 let child = spawn_server(&dir, &python, &path, port)?;
                 *app.state::<Desk>().child.lock().unwrap() = Some(child);
                 let deadline = Instant::now() + Duration::from_secs(30);
-                while !is_desk(port) {
+                while !is_desk(port, &dir) {
                     if let Some(c) = app.state::<Desk>().child.lock().unwrap().as_mut() {
                         if let Ok(Some(status)) = c.try_wait() {
                             return Err(format!("the server exited ({status}); see {}", dir.join("serve.log").display()));
@@ -655,6 +669,17 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_server_from_this_folder_is_reused() {
+        let here = std::env::temp_dir().join("wl \"a&b\"");
+        std::fs::create_dir_all(&here).unwrap();
+        let real = std::fs::canonicalize(&here).unwrap();
+        let page = |d: &str| format!("<head>\n<meta name=\"wl-dir\" content=\"{d}\"><title>Worklog</title>");
+        assert!(serves_dir(&page(&html_escape(&real.to_string_lossy())), &here));
+        assert!(!serves_dir(&page("/Users/someone/code/worklog"), &here));
+        assert!(!serves_dir("<title>Worklog</title>", &here));
+    }
 
     fn nav(u: &str) -> Nav {
         nav_for(&Url::parse(u).unwrap())

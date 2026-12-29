@@ -373,6 +373,7 @@ class HttpTest(unittest.TestCase):
         html = self.get("/desk")
         self.assertIn('<meta name="wl-token" content="%s">' % auth.TOKEN, html)
         self.assertIn("<title>Worklog</title>", html)
+        self.assertIn('<meta name="wl-dir" content="%s">' % server.HERE, html)
         cat = self.get("/")
         self.assertIn("<title>Worklog</title>", cat)
         self.assertIn('<meta name="wl-token" content="%s">' % auth.TOKEN, cat)

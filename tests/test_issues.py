@@ -327,6 +327,25 @@ class RefreshTest(unittest.TestCase):
             issues.due_refresh(now=time.time() + 2 * 3600)
             bg.assert_called_once_with(with_picks=False)
 
+    def test_an_empty_or_failed_pick_is_not_paid_for_again_by_the_hourly_refresh(self):
+        fresh()
+        c = issues._load()
+        saved = dict(c)
+        try:
+            c.update(picks=[], at=0)                                   # the last ask found nothing (or failed)
+            with mock.patch.object(issues, "refresh_in_background") as bg, \
+                    mock.patch.dict(issues._state, {"attempted": 0.0}):
+                issues.due_refresh(now=time.time())
+                bg.assert_called_once_with(with_picks=False)
+                bg.reset_mock()
+                c.pop("picks_tried")                                   # never asked: the first refresh asks once
+                issues._state["attempted"] = 0.0
+                issues.due_refresh(now=time.time())
+                bg.assert_called_once_with(with_picks=True)
+        finally:
+            c.clear()
+            c.update(saved)
+
 
 class HttpTest(unittest.TestCase):
     @classmethod

@@ -1902,22 +1902,32 @@ function openFresh() {
   document.getElementById("freshcwd").textContent = d.cwd || d.start_cwd;
   document.getElementById("freshstep").textContent = d.open_in ? "It is open in " + d.open_in + ", so the note is written on a fork; the original is left alone." : "";
   document.getElementById("freshgo").disabled = false;
+  document.getElementById("freshstep").className = "note";
+  document.getElementById("freshcancel").textContent = "Cancel";
   dlg.showModal();
 }
 document.getElementById("freshcancel").addEventListener("click", () => document.getElementById("freshdlg").close());
 document.getElementById("freshgo").addEventListener("click", async (ev) => {
   ev.target.disabled = true;
-  const step = document.getElementById("freshstep");
+  const dlg = document.getElementById("freshdlg"), step = document.getElementById("freshstep");
+  const name = (S.items.find((x) => x.sid === S.detail.sid) || {}).name || "the session";
+  // the job runs on the server: once started, closing the dialog leaves it running and a toast reports the end
+  document.getElementById("freshcancel").textContent = "Keep working; tell me when done";
   try {
     let job = await api("/api/desk/fresh", {sid: S.detail.sid});
     while (job.state === "running") {
-      step.textContent = job.step + "…";
+      if (dlg.open) step.textContent = job.step + "…";
       await new Promise((r) => setTimeout(r, 1500));
       job = await api("/api/desk/job?id=" + job.id);
     }
-    if (job.state === "error") { step.textContent = job.error; step.className = "note err"; ev.target.disabled = false; return; }
-    document.getElementById("freshdlg").close(); toast("New session started"); await loadList(); select(job.new_sid);
-  } catch (e) { step.textContent = e.message; step.className = "note err"; ev.target.disabled = false; }
+    if (job.state === "error") throw new Error(job.error);
+    await loadList();
+    if (dlg.open) { dlg.close(); toast("New session started"); select(job.new_sid); }
+    else toast("Started fresh: " + name + " has a new session");
+  } catch (e) {
+    if (dlg.open) { step.textContent = e.message; step.className = "note err"; ev.target.disabled = false; }
+    else toast("Start fresh failed for " + name + ": " + e.message, true);
+  }
 });
 
 // ---------------------------------------------------------------- wiring

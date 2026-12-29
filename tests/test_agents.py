@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import subprocess
 import tempfile
 import time
 import unittest
@@ -143,6 +144,14 @@ class EdgeCases1Test(unittest.TestCase):
             with self.assertRaises(agents.Refused):
                 agents.start("s3", "note please", cwd, deny_tools=True)
 
+    def test_a_failing_agents_command_is_an_error_not_an_empty_list(self):
+        failed = subprocess.CompletedProcess([], 1, stdout="", stderr="unknown command 'agents'")
+        with mock.patch.object(agents, "cli_path", return_value="/bin/claude"), \
+                mock.patch.object(agents.subprocess, "run", return_value=failed):
+            items, err = agents.read_cli()
+        self.assertEqual(items, [])
+        self.assertIn("unknown command", err)
+
     def test_a_terminal_waits_for_a_busy_reply_and_takes_over_an_idle_one(self):
         busy = agents.Run("s5", "/tmp")
         busy.client, busy.status = object(), "working"
@@ -161,6 +170,21 @@ class EdgeCases1Test(unittest.TestCase):
         self.assertEqual(idle.status, "closed")
         self.assertIsNone(agents.run_for("s6"))
         agents.free_for_terminal("no-such-session")
+
+    def test_a_run_being_disconnected_takes_no_follow_up(self):
+        run = agents.Run("s7", "/tmp")
+        run.client, run.status = object(), "closing"
+        with agents._runs_lock:
+            agents._runs[run.id] = run
+            agents._by_sid["s7"] = run.id
+        with self.assertRaises(agents.Refused):
+            agents.send(run.id, "one more thing")
+        with mock.patch.object(agents, "sdk_available", return_value=True), \
+                mock.patch.object(agents, "conflict", return_value=""):
+            with self.assertRaises(agents.Refused):
+                agents.start("s7", "and another", tempfile.mkdtemp())
+        with self.assertRaises(agents.Refused):
+            agents.free_for_terminal("s7")
 
     def test_event_numbers_stay_monotonic_after_trimming(self):
         run = agents.Run("s4", "/tmp")

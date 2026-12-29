@@ -33,8 +33,8 @@ if ! command -v rustup >/dev/null; then
 fi
 
 # An older stable cannot install the current tauri-cli, so always update.
-rustup toolchain list | grep -q '^stable' || rustup default stable
 rustup update stable --no-self-update
+export RUSTUP_TOOLCHAIN=stable          # even when another toolchain is the default or a directory override
 command -v cargo-tauri >/dev/null || cargo install tauri-cli --version "^2.12" --locked
 
 cargo tauri build --bundles app

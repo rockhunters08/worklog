@@ -59,6 +59,8 @@ def read_cli():
                            timeout=30, env=_clean_env())
     except (OSError, subprocess.TimeoutExpired) as ex:
         return [], "claude agents --json: %s" % ex
+    if r.returncode != 0:
+        return [], "claude agents --json exited %d: %s" % (r.returncode, (r.stderr or r.stdout).strip()[:200])
     try:
         items = json.loads(r.stdout or "[]")
     except ValueError:
@@ -833,7 +835,7 @@ def start(sid, prompt, cwd, fork=False, new=False, account_env=None, model=None,
         if resume:
             existing = _runs.get(_by_sid.get(sid, ""))
             if existing is not None and existing.status != "closed":
-                if existing.status in ("starting", "working", "waiting"):
+                if existing.status in ("starting", "working", "waiting", "closing"):
                     raise Refused("Worklog is already talking to this session; wait for it to finish")
                 if existing.client is not None:
                     if deny_tools:
@@ -860,7 +862,7 @@ def send(rid, prompt):
         run = _runs.get(rid)
         if not run or run.client is None or run.status == "closed":
             raise Refused("that run has ended")
-        if run.status in ("working", "waiting", "starting"):
+        if run.status in ("working", "waiting", "starting", "closing"):
             raise Refused("the session is still working; wait for it, or stop it first")
         run.status = "starting"
         run.done.clear()
@@ -924,22 +926,26 @@ def free_for_terminal(sid):
         run = _runs.get(_by_sid.get(sid, ""))
         if run is None or run.status == "closed":
             return
-        if run.status in ("starting", "working", "waiting"):
+        if run.status in ("starting", "working", "waiting", "closing"):
             raise Refused("Worklog is replying in this session; wait for it to finish or stop it first")
-        has_client = run.client is not None
-    if has_client:
-        asyncio.run_coroutine_threadsafe(_close(run), _ensure_loop()).result(timeout=30)
+        if run.client is None:
+            return
+        run.status = "closing"                  # refuses sends and resumes until the disconnect lands
+    asyncio.run_coroutine_threadsafe(_close(run), _ensure_loop()).result(timeout=30)
 
 
 def reap(idle_minutes=None):
     """Release runs that have been quiet for a while (called from the poll loop)."""
     idle = float(idle_minutes if idle_minutes is not None
                  else config.get("desk").get("release_after_minutes", 15)) * 60
+    quiet = []
     with _runs_lock:
-        runs = list(_runs.values())
-    for r in runs:
-        if r.client is not None and r.status in ("idle", "error") and time.time() - r.last_activity > idle:
-            asyncio.run_coroutine_threadsafe(_close(r), _ensure_loop())
+        for r in _runs.values():
+            if r.client is not None and r.status in ("idle", "error") and time.time() - r.last_activity > idle:
+                r.status = "closing"
+                quiet.append(r)
+    for r in quiet:
+        asyncio.run_coroutine_threadsafe(_close(r), _ensure_loop())
 
 
 def runs_public():

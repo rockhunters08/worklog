@@ -203,7 +203,7 @@ def _mentions(e, ref, url):
     """How a catalog session refers to an issue: 'main' (its name or first
     prompt), 'links' (a later prompt), or None."""
     repo, n = ref.rsplit("#", 1)
-    keys = (ref.lower(), "%s#%s" % (repo.split("/", 1)[1].lower(), n), url.lower().rstrip("/") + "/")
+    keys = (ref.lower(), "%s#%s" % (repo.split("/", 1)[1].lower(), n), url.lower().rstrip("/"))
     lead = " ".join([e.get("first_prompt") or "", e.get("ai_title") or ""] + list(e.get("titles") or [])).lower() + " "
     rest = " ".join(e.get("prompts") or []).lower() + " "
 
@@ -212,7 +212,7 @@ def _mentions(e, ref, url):
             i = text.find(k)
             while i >= 0:
                 end = i + len(k)
-                if k.endswith("/") or not text[end:end + 1].isdigit():
+                if not text[end:end + 1].isdigit():
                     return True
                 i = text.find(k, end)
         return False

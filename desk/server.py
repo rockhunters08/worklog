@@ -73,7 +73,7 @@ def do_get(handler, path):
             job = dict(sessions._jobs.get(_one(qs, "id")) or {})
         return handler._send(200, job) if job else handler._send(404, {"error": "no such job"})
     if path == "/api/desk/usage":
-        return handler._send(200, usage.current(force=bool(_one(qs, "refresh"))))
+        return handler._send(200, usage.current(force=bool(_one(qs, "refresh")) and handler._authorised(qs)))
     if path == "/api/desk/digest":
         return handler._send(200, sessions.digest_view(_one(qs, "range", "away")))
     if path == "/api/desk/disk":

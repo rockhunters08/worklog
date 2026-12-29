@@ -5,6 +5,7 @@ import time
 import unittest
 import urllib.error
 import urllib.request
+from unittest import mock
 from http.server import ThreadingHTTPServer
 
 from desk import agents, sessions
@@ -12,6 +13,7 @@ from desk import restart
 from desk import server
 from desk import auth
 from desk import summarise
+from desk import usage
 
 
 class DeriveTest(unittest.TestCase):
@@ -187,6 +189,38 @@ class ServerCodeTest(unittest.TestCase):
         finally:
             with sessions._jobs_lock:
                 sessions._jobs.pop("frace", None)
+
+    def test_one_start_fresh_per_session_at_a_time(self):
+        from desk import agents
+        sid = "0b7e4c1a-0000-4000-8000-000000000001"
+        with sessions._jobs_lock:
+            sessions._jobs["fbusy"] = {"id": "fbusy", "sid": sid, "state": "running"}
+        try:
+            with mock.patch.object(agents, "sdk_available", return_value=True), \
+                    mock.patch.object(sessions, "_entry", return_value={"cwd": "/tmp"}), \
+                    mock.patch.object(sessions.threading, "Thread") as thread:
+                with self.assertRaises(agents.Refused):
+                    sessions.fresh({"sid": sid})
+                thread.assert_not_called()
+        finally:
+            with sessions._jobs_lock:
+                sessions._jobs.pop("fbusy", None)
+
+    def test_a_handoff_that_never_answers_is_released(self):
+        from desk import agents
+        sid = "0b7e4c1a-0000-4000-8000-000000000001"
+        run = agents.Run(sid, "/tmp")
+        run.done.wait = lambda timeout=None: False                  # the 600 s wait times out
+        job = {"id": "fstuck", "sid": sid, "state": "running"}
+        with mock.patch.object(sessions, "_entry", return_value={"cwd": "/tmp"}), \
+                mock.patch.object(sessions, "_account_env", return_value={}), \
+                mock.patch.object(agents, "run_for", return_value=None), \
+                mock.patch.object(agents, "conflict", return_value=""), \
+                mock.patch.object(agents, "start", return_value=run), \
+                mock.patch.object(agents, "release") as release:
+            sessions._fresh_job(job, sid)
+        release.assert_called_once_with(run.id)
+        self.assertEqual(job["state"], "error")
 
     def test_a_merge_in_flight_blocks_a_restart(self):
         """Gh pr merge runs for up to 120 s."""
@@ -527,6 +561,11 @@ class HttpTest(unittest.TestCase):
             time.sleep(0.1)
         self.assertEqual([b["label"] for b in u["bars"]], ["Session (5hr)", "Week · all models", "Week · Fable"])
         self.assertEqual(u["plan"], "max")
+
+    def test_a_forced_usage_refresh_needs_the_token(self):
+        with mock.patch.object(usage, "current", return_value={"bars": []}) as cur:
+            self.get("/api/desk/usage?refresh=1")
+            self.assertEqual(cur.call_args.kwargs, {"force": False})
 
 
 if __name__ == "__main__":

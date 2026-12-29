@@ -805,22 +805,24 @@ def _fresh_job(job, sid, overrides=None):
         run = agents.start(sid, HANDOFF_PROMPT, e.get("cwd") or catalog.CODE_ROOT, fork=bool(where),
                            account_env=env, purpose="handoff", deny_tools=True, overrides=overrides)
         job["run"] = run.id
-        if not run.done.wait(600) or run.status == "error" or run.last_result_error or not run.result_text.strip():
-            raise RuntimeError(run.error or "the session gave no handoff note")
-        note = run.result_text.strip()
-        hdir = config.path(config.get("desk").get("handoffs") or "handoffs")
-        os.makedirs(hdir, exist_ok=True)
-        path = os.path.join(hdir, "%s.md" % sid)
-        meta = log.session_meta().get(sid, {})
-        name = meta.get("label") or meta.get("auto_label") or catalog.title_of(e) or sid[:8]
-        with open(path, "w") as f:
-            f.write("# Handoff: %s\n\nFrom session %s, %s.\n\n%s\n" % (
-                name, sid, datetime.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z"), note))
-        _job_update(job, step="Saved the note; starting the new session", note=note, path=path)
         try:
-            agents.release(run.id)
-        except agents.Refused:
-            pass
+            if not run.done.wait(600) or run.status == "error" or run.last_result_error or not run.result_text.strip():
+                raise RuntimeError(run.error or "the session gave no handoff note")
+            note = run.result_text.strip()
+            hdir = config.path(config.get("desk").get("handoffs") or "handoffs")
+            os.makedirs(hdir, exist_ok=True)
+            path = os.path.join(hdir, "%s.md" % sid)
+            meta = log.session_meta().get(sid, {})
+            name = meta.get("label") or meta.get("auto_label") or catalog.title_of(e) or sid[:8]
+            with open(path, "w") as f:
+                f.write("# Handoff: %s\n\nFrom session %s, %s.\n\n%s\n" % (
+                    name, sid, datetime.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z"), note))
+        finally:
+            try:
+                agents.release(run.id)           # a stuck run would otherwise hold the session
+            except agents.Refused:
+                pass
+        _job_update(job, step="Saved the note; starting the new session", note=note, path=path)
         if where:                                  # the fork that wrote the note is not a real session
             log.set_done(run.sid)
             log.set_labels(run.sid, ["handoff-fork"])
@@ -852,6 +854,8 @@ def fresh(body, overrides=None):
         raise agents.Refused("Start fresh needs claude-agent-sdk")
     job = {"id": "f" + _uuid.uuid4().hex[:8], "sid": sid, "state": "running", "step": "Starting", "log": []}
     with _jobs_lock:
+        if any(j.get("sid") == sid and j.get("state") == "running" for j in _jobs.values()):
+            raise agents.Refused("this session is already being started fresh")
         _jobs[job["id"]] = job
     threading.Thread(target=_fresh_job, args=(job, sid, overrides), daemon=True, name="fresh-" + sid[:8]).start()
     return job

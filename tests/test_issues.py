@@ -246,12 +246,14 @@ class ShapeTest(unittest.TestCase):
         cat = {"s1": {"first_prompt": "pick up acme/api#3 please", "prompts": [], "titles": [], "last": "2026-12-01T10:00:00Z"},
                "s2": {"first_prompt": "something else", "prompts": ["also see api#3 later"], "titles": [], "last": ""},
                "s3": {"first_prompt": "acme/api#30 is different", "prompts": [], "titles": [], "last": ""},
-               "s4": {"first_prompt": "https://github.com/acme/api/issues/3", "prompts": [], "titles": [], "last": ""}}
-        live = {k: {"name": k} for k in ("s1", "s2", "s3")}                     # s4 is closed
+               "s4": {"first_prompt": "https://github.com/acme/api/issues/3", "prompts": [], "titles": [], "last": ""},
+               "s5": {"first_prompt": "see https://github.com/acme/api/issues/3", "prompts": [], "titles": [], "last": ""},
+               "s6": {"first_prompt": "see https://github.com/acme/api/issues/30", "prompts": [], "titles": [], "last": ""}}
+        live = {k: {"name": k} for k in ("s1", "s2", "s3", "s5", "s6")}         # s4 is closed
         with self.cfg():
             d = issues.shape(self.nodes(), live=live, cat=cat, now=self.NOW)
         ss = next(x for x in d["issues"] if x["short"] == "api#3")["sessions"]
-        self.assertEqual([(s["sid"], s["how"]) for s in ss], [("s1", "main"), ("s2", "links")])
+        self.assertEqual(sorted((s["sid"], s["how"]) for s in ss), [("s1", "main"), ("s2", "links"), ("s5", "main")])
 
     def test_read_pages_through_the_search_and_skips_project_fields_without_a_project(self):
         calls = []

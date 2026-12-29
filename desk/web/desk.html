@@ -563,7 +563,7 @@ function toast(msg, err) {
   clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, err ? 6000 : 2600);
 }
 async function api(path, body) {
-  const opts = body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json", "X-WL-Token": TOKEN}, body: JSON.stringify(body)};
+  const opts = body === undefined ? {headers: {"X-WL-Token": TOKEN}} : {method: "POST", headers: {"Content-Type": "application/json", "X-WL-Token": TOKEN}, body: JSON.stringify(body)};
   const r = await fetch(path, opts);
   let j = {}; try { j = await r.json(); } catch (e) { /* empty */ }
   if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
@@ -671,7 +671,11 @@ async function startEvents(runId) {
       }
       S.run = j.run;
       if (follow && S.run && S.run.id === runId) { const to = follow; follow = ""; select(to, false, true); continue; }
-      if (j.events.length) { renderPanel(); loadList(); }
+      if (j.events.length) {
+        // a new request or a resolved one changes S.detail.pending, which the 4 s poll skips while you draft
+        if (j.events.some((ev) => ["permission", "question", "resolved", "status"].includes(ev.type))) loadDetail(); else renderPanel();
+        loadList();
+      }
       if (j.run.status === "closed") break;
     } catch (e) { if (ctl.signal.aborted) return; await new Promise((res) => setTimeout(res, 2000)); }
   }
@@ -862,10 +866,10 @@ function renderPanel(force) {
     if (Date.now() - S.panelHeld < HOLD_MS) { S.panelDirty = true; return; }   // a select left focused with nothing open would hold it for ever
   }
   S.panelDirty = false; S.panelHeld = 0;
-  if (!d) { el.innerHTML = `<p class="placeholder">Pick a session.</p>`; applyFocus(false); return; }
-  if (d.error && S.run && S.events.length) {           // a new or forked session the catalog has not seen yet
+  if ((!d || d.error) && S.run && S.events.length) {   // a new or forked session the catalog has not seen yet, or one that failed to start
     el.innerHTML = `<p class="placeholder" style="padding:0">Starting the session…</p>` + convoHtml(); applyFocus(false); return;
   }
+  if (!d) { el.innerHTML = `<p class="placeholder">Pick a session.</p>`; applyFocus(false); return; }
   if (d.error) { el.innerHTML = `<p class="note err">${h(d.error)}</p>`; applyFocus(false); return; }   // no toggle here: the list must show
   saveDraft();
   const focused = document.activeElement && document.activeElement.id === "reply";
@@ -923,18 +927,28 @@ function renderPanel(force) {
   if (nli) { nli.value = labelDraft; if (labelFocused) nli.focus({preventScroll: true}); }
   const cv = el.querySelector(".convo"); if (cv) cv.scrollTop = cv.scrollHeight;
 }
+/** The run and request the clicked card was drawn for, or null (and a redraw) when the
+    session has moved on to another request, so a click never answers one it did not show. */
+function shownRequest(el, d) {
+  const card = el.closest(".card.needs"), p = d.pending;
+  const shown = card ? {run: card.dataset.run || "", req: card.dataset.req || ""} : null;
+  if (shown && p && shown.run === (p.run || "") && shown.req === (p.req || "")) return shown;
+  toast("That request changed; showing the current one", true);
+  renderPanel();
+  return null;
+}
 function stateCard(d, run) {
   const p = d.pending;
   const ours = !!(p && p.run && run && p.run === run.id);
   const elsewhere = d.open_in ? `<p class="note warn">Open in ${h(d.open_in)}: answer it there.</p>` : "";
   if (d.kind === "permission") {
     const isEdit = p && ["Edit", "Write", "MultiEdit", "NotebookEdit"].includes(p.tool);
-    return `<div class="card needs"><div class="ctitle">${ICON.term}<h3>${isEdit ? "Claude wants to edit a file" : "Claude wants to run a command"}</h3><span class="tl">${h(p ? p.tool : "")}</span></div>
+    return `<div class="card needs"${p ? ` data-run="${h(p.run || "")}" data-req="${h(p.req || "")}"` : ""}><div class="ctitle">${ICON.term}<h3>${isEdit ? "Claude wants to edit a file" : "Claude wants to run a command"}</h3><span class="tl">${h(p ? p.tool : "")}</span></div>
       ${p ? `<pre class="cmd">${h(p.command || p.text)}</pre>` : ""}${p && p.why ? `<p class="why">${h(p.why)}</p>` : ""}
       ${ours ? `<div class="acts"><button type="button" class="btn primary" data-act="perm" data-v="once">${ICON.check}<span>Approve once</span></button>${p.can_always ? `<button type="button" class="btn ghost" data-act="perm" data-v="always" title="Adds the rule Claude Code suggests to .claude/settings.local.json in this repo">Always allow in this repo</button>` : ""}<button type="button" class="btn danger" data-act="perm" data-v="deny">Deny</button></div><p class="note">To deny with instructions, type them in the reply box and press Deny.</p>` : elsewhere}</div>`;
   }
   if (d.kind === "question" && p && p.questions) {
-    let out = `<div class="card needs"><div class="ctitle">${ICON.q}<h3>Claude has a question</h3></div>`;
+    let out = `<div class="card needs"${p ? ` data-run="${h(p.run || "")}" data-req="${h(p.req || "")}"` : ""}><div class="ctitle">${ICON.q}<h3>Claude has a question</h3></div>`;
     p.questions.forEach((q, qi) => {
       out += `<p class="big">${h(q.question)}</p><div style="display:flex;flex-direction:column;gap:8px">` + q.options.map((o) => {
         const sel = (S.answers[qi] || []).includes(o.label);
@@ -949,7 +963,7 @@ function stateCard(d, run) {
   if (d.kind === "question" || d.kind === "input") {
     const msg = d.kind === "question" ? d.summary : (d.digest && d.digest.waiting && d.digest.at ? d.summary : (d.summary || ""));
     const excerpt = (d.last_text || "").trim();
-    return `<div class="card needs"><div class="ctitle">${ICON.chat}<h3>${d.kind === "question" ? "Claude has a question" : "Claude is waiting for your reply"}</h3></div><p class="big">${mdLite(msg)}</p>${excerpt && excerpt.indexOf(msg) === -1 ? `<details data-key="last-reply"><summary class="note">Last reply</summary><p class="why" style="white-space:pre-wrap;margin-top:8px">${mdLite(excerpt.slice(-1200))}</p></details>` : ""}${d.kind === "question" ? elsewhere : ""}</div>`;
+    return `<div class="card needs"${p ? ` data-run="${h(p.run || "")}" data-req="${h(p.req || "")}"` : ""}><div class="ctitle">${ICON.chat}<h3>${d.kind === "question" ? "Claude has a question" : "Claude is waiting for your reply"}</h3></div><p class="big">${mdLite(msg)}</p>${excerpt && excerpt.indexOf(msg) === -1 ? `<details data-key="last-reply"><summary class="note">Last reply</summary><p class="why" style="white-space:pre-wrap;margin-top:8px">${mdLite(excerpt.slice(-1200))}</p></details>` : ""}${d.kind === "question" ? elsewhere : ""}</div>`;
   }
   if (d.kind === "working") {
     const stop = run && run.status && ["working", "waiting"].includes(run.status);
@@ -1808,11 +1822,13 @@ async function act(name, el) {
       case "done": case "undone": await api("/api/desk/done", {sid: d.sid, done: name === "done"}); await refresh(); return;
       case "perm": {
         const ta = document.getElementById("reply"), msg = ta ? ta.value.trim() : "";
-        await api("/api/desk/answer", {run: d.pending.run, req: d.pending.req, decision: v, message: v === "deny" ? msg : ""});
+        const shown = shownRequest(el, d); if (!shown) return;
+        await api("/api/desk/answer", {run: shown.run, req: shown.req, decision: v, message: v === "deny" ? msg : ""});
         if (v === "deny" && ta) { ta.value = ""; S.draft[d.sid] = ""; }
         await refresh(); return;
       }
       case "opt": {
+        if (!shownRequest(el, d)) return;
         const qi = +el.dataset.q, q = d.pending.questions[qi];
         if (!(d.pending.run && S.run && d.pending.run === S.run.id)) { await sendReply(v); return; }
         const cur = S.answers[qi] || [];
@@ -1821,12 +1837,13 @@ async function act(name, el) {
         renderPanel(); return;
       }
       case "send-answers": {
+        const shown = shownRequest(el, d); if (!shown) return;
         const answers = {};
         d.pending.questions.forEach((q, qi) => { if ((S.answers[qi] || []).length) answers[q.question] = S.answers[qi].join(", "); });
         const ta = document.getElementById("reply");
         if (!Object.keys(answers).length && ta && ta.value.trim()) answers[d.pending.questions[0].question] = ta.value.trim();
         if (!Object.keys(answers).length) { toast("Pick an option or type an answer", true); return; }
-        await api("/api/desk/answer", {run: d.pending.run, req: d.pending.req, decision: "answer", answers});
+        await api("/api/desk/answer", {run: shown.run, req: shown.req, decision: "answer", answers});
         S.answers = {}; if (ta) { ta.value = ""; S.draft[d.sid] = ""; } await refresh(); return;
       }
       case "send": return sendReply(null, !!el.dataset.fork);

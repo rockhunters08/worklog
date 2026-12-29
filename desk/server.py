@@ -280,6 +280,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if not auth.host_ok(self):
+            return self._send(403, {"error": "unknown host"})
         path = self.path.split("?")[0]
         if path in ("/desk", "/desk/", "/desk.html", "/popover") or path.startswith("/api/desk/"):
             return do_get(self, path)
@@ -288,6 +290,8 @@ class Handler(BaseHTTPRequestHandler):
         return self._send(404, {"error": "not found"})
 
     def do_POST(self):
+        if not auth.host_ok(self):
+            return self._send(403, {"error": "unknown host"})
         path = self.path.split("?")[0]
         if path.startswith("/api/desk/"):
             return do_post(self, path)

@@ -99,8 +99,10 @@ class TempTest(unittest.TestCase):
 
 
 class WorktreeTest(unittest.TestCase):
-    def git_for(self, tracked, dirty="", unpushed=""):
+    def git_for(self, tracked, dirty="", unpushed="", toplevel=None):
         def git(repo, *args, timeout=30):
+            if args[:2] == ("rev-parse", "--show-toplevel"):
+                return (toplevel or repo) + "\n"
             if args[:2] == ("worktree", "list"):
                 return "".join("worktree %s\n\n" % p for p in tracked)
             if args[0] == "status":
@@ -112,7 +114,7 @@ class WorktreeTest(unittest.TestCase):
 
     def test_states(self):
         wt = {"path": "/r/.claude/worktrees/a", "repo": "/r"}
-        s = lambda **kw: disk.worktree_state(wt, kw.get("sessions", {}), kw.get("live", {}), git=self.git_for(**{k: v for k, v in kw.items() if k in ("tracked", "dirty", "unpushed")}))
+        s = lambda **kw: disk.worktree_state(wt, kw.get("sessions", {}), kw.get("live", {}), git=self.git_for(**{k: v for k, v in kw.items() if k in ("tracked", "dirty", "unpushed", "toplevel")}))
         e = {"sid": "s1", "cwd": wt["path"], "last": "2026-11-20", "title": "T"}
         with mock.patch.object(disk.catalog, "title_of", return_value="T"):
             self.assertEqual(s(tracked=[wt["path"]], sessions={wt["path"]: [e]}, live={"s1": {"cwd": wt["path"]}})["tag"], "in use")
@@ -130,6 +132,8 @@ class WorktreeTest(unittest.TestCase):
             self.assertEqual((st["tag"], st["removable"], st["tracked"]), ("leftover", True, False))
             st = s(tracked=[], dirty=" M x\n")                                       # untracked ones are checked too
             self.assertFalse(st["removable"])
+            st = s(tracked=[], toplevel="/r")                                        # lost its .git: git answers for /r
+            self.assertEqual((st["removable"], "not a git checkout" in st["meta"]), (False, True))
             none = lambda repo, *a, timeout=30: None                                 # git could not answer
             st = disk.worktree_state(wt, {}, {}, git=none)
             self.assertEqual((st["removable"], "could not be read" in st["meta"]), (False, True))
@@ -145,6 +149,24 @@ class WorktreeTest(unittest.TestCase):
         run("add", "a"); run("commit", "-q", "-m", "one")
         self.assertTrue(disk._git(d, "log", "--oneline", "HEAD", "--not", "--remotes").strip())   # local only: seen
         self.assertEqual(disk._git(d, "log", "--oneline", "--not", "--remotes", "HEAD").strip(), "")  # the old form: blind
+
+    def test_a_folder_that_lost_its_git_file_is_kept(self):
+        """Git answers for the parent repo, which ignores the folder and is clean."""
+        import subprocess
+        d = os.path.realpath(tempfile.mkdtemp())
+        run = lambda *a: subprocess.run(["git", "-C", d] + list(a), capture_output=True, text=True, check=True)
+        run("init", "-q", "-b", "main"); run("config", "user.email", "t@example.com"); run("config", "user.name", "t")
+        with open(os.path.join(d, ".gitignore"), "w") as f:
+            f.write(".claude/\n")
+        run("add", ".gitignore"); run("commit", "-q", "-m", "one")
+        run("remote", "add", "origin", d); run("fetch", "-q", "origin")        # nothing unpushed
+        wt = os.path.join(d, ".claude", "worktrees", "w")
+        os.makedirs(wt)
+        with open(os.path.join(wt, "notes.txt"), "w") as f:
+            f.write("uncommitted work")
+        st = disk.worktree_state({"path": wt, "repo": d}, {}, {})
+        self.assertFalse(st["removable"])
+        self.assertIn("not a git checkout", st["meta"])
 
     def test_finds_worktrees_two_levels_deep(self):
         root = tempfile.mkdtemp()

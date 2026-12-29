@@ -562,6 +562,18 @@ class HttpTest(unittest.TestCase):
         self.assertEqual([b["label"] for b in u["bars"]], ["Session (5hr)", "Week · all models", "Week · Fable"])
         self.assertEqual(u["plan"], "max")
 
+    def test_a_rebound_hostname_is_refused(self):
+        for method, data in (("GET", None), ("POST", b"{}")):
+            for path in ("/desk", "/api/desk/sessions", "/"):
+                req = urllib.request.Request(self.base + path, data=data, method=method,
+                                             headers={"Host": "evil.example:%d" % self.port})
+                with self.assertRaises(urllib.error.HTTPError) as cm:
+                    urllib.request.urlopen(req, timeout=10)
+                self.assertEqual(cm.exception.code, 403, (method, path))
+        req = urllib.request.Request(self.base + "/desk", headers={"Host": "localhost:%d" % self.port})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            self.assertEqual(r.status, 200)
+
     def test_a_forced_usage_refresh_needs_the_token(self):
         with mock.patch.object(usage, "current", return_value={"bars": []}) as cur:
             self.get("/api/desk/usage?refresh=1")

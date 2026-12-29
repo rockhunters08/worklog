@@ -14,6 +14,14 @@ TOKEN = secrets.token_urlsafe(24)
 PORT = [CFG["server"]["port"]]
 
 
+def host_ok(handler):
+    """The Host header names this server on loopback. Binding to 127.0.0.1 alone
+    does not stop DNS rebinding: a page on an attacker's hostname that resolves
+    here is same-origin with us and could read every GET, the token included."""
+    host = (handler.headers.get("Host") or "").lower()
+    return host in ("127.0.0.1:%d" % PORT[0], "localhost:%d" % PORT[0], "[::1]:%d" % PORT[0])
+
+
 def same_origin(handler):
     origin = handler.headers.get("Origin")
     if not origin:

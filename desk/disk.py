@@ -285,9 +285,14 @@ def worktree_state(wt, sessions, live, git=_git):
         return {"tag": "finished", "meta": "%s · session finished" % catalog.title_of(e), "removable": False, "tracked": tracked}
     # the git checks must succeed, whether git still registers the worktree or
     # not; a folder whose state cannot be read is kept for a look by hand
+    # a folder that lost its .git file would have git answer for the parent repo, clean or not
+    top = git(path, "rev-parse", "--show-toplevel")
+    if top is not None and os.path.realpath(top.strip()) != path:
+        return {"tag": "leftover", "meta": ("Session deleted; git still tracks it" if tracked else "Git no longer tracks it")
+                + ": it is not a git checkout of its own, look by hand", "removable": False, "tracked": tracked}
     status = git(path, "status", "--porcelain")
     ahead = git(path, "log", "--oneline", "HEAD", "--not", "--remotes")      # HEAD before --not, or it is excluded too
-    if status is None or ahead is None:
+    if top is None or status is None or ahead is None:
         return {"tag": "leftover", "meta": ("Session deleted; git still tracks it" if tracked else "Git no longer tracks it")
                 + ": its git state could not be read, look by hand", "removable": False, "tracked": tracked}
     why = []
